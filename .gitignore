@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+coverage/
+server/seed/data/*
+!server/seed/data/LICENSES.md
+!server/seed/data/.gitkeep
+!server/seed/data/sample/
+server/uploads/svg/*
+server/uploads/images/*
+server/uploads/models/*
+!server/uploads/**/.gitkeep
+client/public/assets/hdri/
+client/public/assets/textures/

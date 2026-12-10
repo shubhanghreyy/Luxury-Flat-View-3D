@@ -1,0 +1,51 @@
+import { calcEmi } from '../utils/emi';
+import { formatPrice, pricePerSqft } from '../utils/format';
+import { enquirySchema } from '../components/forms/enquirySchema';
+import { bestIndex } from '../components/flat/CompareTable';
+
+describe('EMI', () => {
+  test('matches P·r·(1+r)^n / ((1+r)^n − 1)', () => {
+    // ₹50 L @ 8.5% for 20 years → ₹43,391 (standard bank calculators)
+    expect(calcEmi(5000000, 8.5, 20).emi).toBe(43391);
+  });
+  test('handles zero interest and invalid input', () => {
+    expect(calcEmi(120000, 0, 1).emi).toBe(10000);
+    expect(calcEmi(0, 8, 10).emi).toBe(0);
+  });
+});
+
+describe('format', () => {
+  test('formats crore / lakh', () => {
+    expect(formatPrice(12500000)).toBe('₹1.25 Cr');
+    expect(formatPrice(8540000)).toBe('₹85.4 L');
+    expect(formatPrice(10000000)).toBe('₹1 Cr');
+  });
+  test('price per sq ft', () => expect(pricePerSqft({ price_inr: 1000000, carpet_area_sqft: 500 })).toBe(2000));
+});
+
+describe('enquiry validation (same rules as server)', () => {
+  const future = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const ok = { name: 'Asha Rao', phone: '9876543210', email: 'asha@example.com', preferred_visit_date: future };
+  test.each(['9876543210', '+919876543210', '+91 98765 43210', '6000000000'])('accepts phone %s', (phone) => {
+    expect(enquirySchema.safeParse({ ...ok, phone }).success).toBe(true);
+  });
+  test.each(['12345', '5876543210', '98765432101', 'abcdefghij', '+92 9876543210'])('rejects phone %s', (phone) => {
+    expect(enquirySchema.safeParse({ ...ok, phone }).success).toBe(false);
+  });
+  test.each(['a@b', 'plainaddress', '@example.com'])('rejects email %s', (email) => {
+    expect(enquirySchema.safeParse({ ...ok, email }).success).toBe(false);
+  });
+  test('rejects past visit date and short name', () => {
+    expect(enquirySchema.safeParse({ ...ok, preferred_visit_date: '2020-01-01' }).success).toBe(false);
+    expect(enquirySchema.safeParse({ ...ok, name: 'A' }).success).toBe(false);
+  });
+});
+
+describe('compare best value', () => {
+  const flats = [
+    { price_inr: 100, carpet_area_sqft: 10 },
+    { price_inr: 80, carpet_area_sqft: 10 },
+  ];
+  test('lowest price wins', () => expect(bestIndex(flats, { key: 'price_inr', best: 'min' })).toBe(1));
+  test('ties are not highlighted', () => expect(bestIndex(flats, { key: 'carpet_area_sqft', best: 'max' })).toBe(-1));
+});

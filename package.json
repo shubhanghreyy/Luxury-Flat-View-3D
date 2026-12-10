@@ -1,0 +1,19 @@
+{
+  "name": "floor-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Luxury Society & Floor Layout Explorer: An Interactive SVG-Based Floor Plan Platform",
+  "workspaces": ["server", "client"],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "seed": "npm run seed -w server",
+    "test": "npm test -w server && npm test -w client",
+    "lint": "npm run lint -w server && npm run lint -w client",
+    "format": "prettier --write \"**/*.{js,jsx,json,md,css}\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "prettier": "^3.3.3"
+  },
+  "engines": { "node": ">=20" }
+}
