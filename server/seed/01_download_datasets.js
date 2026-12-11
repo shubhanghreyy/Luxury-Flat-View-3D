@@ -21,7 +21,10 @@ const FORCE = process.argv.includes('--force');
 
 const write = (file, data) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data, null, 2));
+  fs.writeFileSync(
+    file,
+    typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data, null, 2)
+  );
 };
 const exists = (f) => fs.existsSync(f) && !FORCE;
 
@@ -41,7 +44,9 @@ async function cubicasa() {
   const entries = await readCentralDirectory(CUBICASA_URL);
   // Prefer "high_quality_architectural" then "high_quality"; deterministic pick (sorted, every n-th)
   const svgs = entries
-    .filter((e) => /\/high_quality(_architectural)?\/\d+\/model\.svg$/.test(e.name) && e.size < 400_000)
+    .filter(
+      (e) => /\/high_quality(_architectural)?\/\d+\/model\.svg$/.test(e.name) && e.size < 400_000
+    )
     .sort((a, b) => a.name.localeCompare(b.name));
   const step = Math.floor(svgs.length / 120);
   const candidates = svgs.filter((_, i) => i % step === 0);
@@ -76,9 +81,15 @@ async function kaggle() {
     return;
   }
   console.log('• Kaggle: downloading Housing Prices in Metropolitan Areas of India…');
-  const res = await fetch('https://www.kaggle.com/api/v1/datasets/download/ruchi798/housing-prices-in-metropolitan-areas-of-india', {
-    headers: { ...UA, Authorization: `Basic ${Buffer.from(`${KAGGLE_USERNAME}:${KAGGLE_KEY}`).toString('base64')}` },
-  });
+  const res = await fetch(
+    'https://www.kaggle.com/api/v1/datasets/download/ruchi798/housing-prices-in-metropolitan-areas-of-india',
+    {
+      headers: {
+        ...UA,
+        Authorization: `Basic ${Buffer.from(`${KAGGLE_USERNAME}:${KAGGLE_KEY}`).toString('base64')}`,
+      },
+    }
+  );
   if (!res.ok) throw new Error(`Kaggle download failed: ${res.status}`);
   const zip = path.join(dir, 'dataset.zip');
   write(zip, Buffer.from(await res.arrayBuffer()));
@@ -92,7 +103,10 @@ function toLocalMetres(geometry) {
   const lon0 = geometry.reduce((s, p) => s + p.lon, 0) / geometry.length;
   const mLat = 111_320;
   const mLon = 111_320 * Math.cos((lat0 * Math.PI) / 180);
-  return geometry.map((p) => [+((p.lon - lon0) * mLon).toFixed(2), +(-(p.lat - lat0) * mLat).toFixed(2)]);
+  return geometry.map((p) => [
+    +((p.lon - lon0) * mLon).toFixed(2),
+    +(-(p.lat - lat0) * mLat).toFixed(2),
+  ]);
 }
 function polyArea(pts) {
   let a = 0;
@@ -122,7 +136,12 @@ async function osm() {
         .filter((w) => w.geometry && w.geometry.length >= 5 && w.geometry.length <= 14)
         .map((w) => {
           const pts = toLocalMetres(w.geometry.slice(0, -1));
-          return { osm_id: w.id, pts, area: polyArea(pts), centroid: [w.geometry[0].lat, w.geometry[0].lon] };
+          return {
+            osm_id: w.id,
+            pts,
+            area: polyArea(pts),
+            centroid: [w.geometry[0].lat, w.geometry[0].lon],
+          };
         })
         .filter((w) => w.area > 350 && w.area < 2500)
         .sort((a, b) => b.area - a.area);
@@ -131,13 +150,23 @@ async function osm() {
     }
     out[s.slug] = BUILDINGS.map((b, i) => {
       const w = ways[i];
-      if (!w) return { building: b.slug, source: 'fallback-rectangle', geojson: rectFootprint(30 + i * 4, 20) };
+      if (!w)
+        return {
+          building: b.slug,
+          source: 'fallback-rectangle',
+          geojson: rectFootprint(30 + i * 4, 20),
+        };
       return {
         building: b.slug,
         source: `OpenStreetMap way ${w.osm_id}`,
         osm_url: `https://www.openstreetmap.org/way/${w.osm_id}`,
         area_m2: Math.round(w.area),
-        geojson: { type: 'Polygon', units: 'metres-local', coordinates: [[...w.pts, w.pts[0]]], osm_id: w.osm_id },
+        geojson: {
+          type: 'Polygon',
+          units: 'metres-local',
+          coordinates: [[...w.pts, w.pts[0]]],
+          osm_id: w.osm_id,
+        },
       };
     });
     await new Promise((r) => setTimeout(r, 1500)); // be polite to Overpass
@@ -168,13 +197,23 @@ async function overpass(q) {
   throw last;
 }
 function rectFootprint(w, d) {
-  const c = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [-w / 2, -d / 2]];
+  const c = [
+    [-w / 2, -d / 2],
+    [w / 2, -d / 2],
+    [w / 2, d / 2],
+    [-w / 2, d / 2],
+    [-w / 2, -d / 2],
+  ];
   return { type: 'Polygon', units: 'metres-local', coordinates: [c] };
 }
 
 // ---------------------------------------------------------------- Wikimedia photos
 const OK_LICENSES = /^(CC0|Public domain|CC BY(-SA)? \d\.\d|CC BY(-SA)? \d\.\d [A-Za-z]+)$/i;
-const strip = (h) => String(h || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const strip = (h) =>
+  String(h || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 async function commonsSearch(term, limit = 12) {
   const url =
     'https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6' +
@@ -208,13 +247,21 @@ async function photos() {
       if (list.length < 3) list = list.concat(await commonsSearch(`${s.city} apartments`));
       out.societies[s.slug] = list.slice(0, 5);
     }
-    for (const term of ['apartment living room interior', 'modern kitchen interior', 'bedroom interior apartment']) {
+    for (const term of [
+      'apartment living room interior',
+      'modern kitchen interior',
+      'bedroom interior apartment',
+    ]) {
       out.interiors.push(...(await commonsSearch(term, 10)).slice(0, 4));
     }
     write(file, out);
-    console.log('✔ Photos: metadata saved to seed/data/photos.json (images hot-linked from Wikimedia with credits)');
+    console.log(
+      '✔ Photos: metadata saved to seed/data/photos.json (images hot-linked from Wikimedia with credits)'
+    );
   } catch (e) {
-    console.log(`! Wikimedia Commons unavailable (${e.message}) — the app will show generated placeholders`);
+    console.log(
+      `! Wikimedia Commons unavailable (${e.message}) — the app will show generated placeholders`
+    );
   }
 }
 
@@ -250,12 +297,24 @@ function writeLicenses() {
       return fb;
     }
   };
-  const osmData = read('osm_footprints.json', {});
-  const photoData = read('photos.json', { societies: {}, interiors: [] });
+  // only list sources for the societies that are still configured (cached data may hold removed ones)
+  const keep = new Set(SOCIETIES.map((x) => x.slug));
+  const only = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => keep.has(k)));
+  const osmData = only(read('osm_footprints.json', {}));
+  const photoRaw = read('photos.json', { societies: {}, interiors: [] });
+  const photoData = { ...photoRaw, societies: only(photoRaw.societies) };
   const cubiDir = path.join(DATA_DIR, 'cubicasa');
-  const plans = fs.existsSync(cubiDir) ? fs.readdirSync(cubiDir).filter((f) => f.endsWith('.svg')).map((f) => f.replace('.svg', '')) : [];
+  const plans = fs.existsSync(cubiDir)
+    ? fs
+        .readdirSync(cubiDir)
+        .filter((f) => f.endsWith('.svg'))
+        .map((f) => f.replace('.svg', ''))
+    : [];
   const realKaggle = fs.existsSync(path.join(DATA_DIR, 'kaggle', 'Bangalore.csv'));
-  const cell = (t) => String(t || '').replace(/\|/g, '/').slice(0, 80);
+  const cell = (t) =>
+    String(t || '')
+      .replace(/\|/g, '/')
+      .slice(0, 80);
   const md = `# Data & asset licences
 
 _Generated by \`server/seed/01_download_datasets.js\` on ${new Date().toISOString().slice(0, 10)}. All licences were checked on the source pages. This project is an academic, non-commercial VTU mini project._
@@ -267,8 +326,9 @@ _Generated by \`server/seed/01_download_datasets.js\` on ${new Date().toISOStrin
 | [Housing Prices in Metropolitan Areas of India](https://www.kaggle.com/datasets/ruchi798/housing-prices-in-metropolitan-areas-of-india) (Kaggle, ruchi798) | See dataset page | Price / area / BHK rows${realKaggle ? ' (downloaded)' : ' — **not downloaded on this machine; the illustrative fallback in `sample/housing_sample.csv` was used**'} |
 | [Poly Haven](https://polyhaven.com/license) — HDRI *Potsdamer Platz*, texture *Concrete Wall 008* | **CC0** | 3D lighting and materials |
 | [Wikimedia Commons](https://commons.wikimedia.org) | Per file (below) | Society and interior photos (hot-linked with credit) |
+| **GenX Infracon — JK Residency brochure** (24-04-2025) | © GenX Infracon Pvt Ltd | JK Residency data, floor plans, render and photos (\`server/seed/jk/assets\`, extracted by \`jk/extract_brochure.py\`) |
 
-Trees in the 3D scene are procedural low-poly meshes made in code, so they carry no third-party licence.
+Trees in the 3D scene are procedural low-poly meshes made in code, so they carry no third-party licence. The JK Residency 3D model (\`jk-tower.glb\`) is generated in Blender by \`jk/blender_build.py\` from the brochure's vector floor plans.
 
 ## CubiCasa5K plans used
 ${plans.map((p) => `\`${p}\``).join(', ') || '_none (offline fallback units were generated)_'}
@@ -276,7 +336,13 @@ ${plans.map((p) => `\`${p}\``).join(', ') || '_none (offline fallback units were
 ## OpenStreetMap footprints
 | Society | Building | Source |
 |---|---|---|
-${Object.entries(osmData).flatMap(([soc, list]) => list.map((b) => `| ${soc} | ${b.building} | ${b.osm_url ? `[${b.source}](${b.osm_url})` : b.source} |`)).join('\n')}
+${Object.entries(osmData)
+  .flatMap(([soc, list]) =>
+    list.map(
+      (b) => `| ${soc} | ${b.building} | ${b.osm_url ? `[${b.source}](${b.osm_url})` : b.source} |`
+    )
+  )
+  .join('\n')}
 
 ## Photos (Wikimedia Commons)
 | File | Author | Licence |
@@ -289,7 +355,13 @@ ${[...Object.values(photoData.societies).flat(), ...photoData.interiors].map((p)
 
 (async () => {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  for (const [name, step] of [['CubiCasa5K', cubicasa], ['Kaggle', kaggle], ['OSM', osm], ['Photos', photos], ['Poly Haven', polyhaven]]) {
+  for (const [name, step] of [
+    ['CubiCasa5K', cubicasa],
+    ['Kaggle', kaggle],
+    ['OSM', osm],
+    ['Photos', photos],
+    ['Poly Haven', polyhaven],
+  ]) {
     try {
       await step();
     } catch (e) {

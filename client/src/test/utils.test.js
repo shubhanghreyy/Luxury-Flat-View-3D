@@ -1,5 +1,6 @@
 import { calcEmi } from '../utils/emi';
-import { formatPrice, pricePerSqft } from '../utils/format';
+import { formatPrice, pricePerSqft, floorName, unitTypeLabel } from '../utils/format';
+import { flatPolygonsFromSvg } from '../components/three/ModelTower3D';
 import { enquirySchema } from '../components/forms/enquirySchema';
 import { bestIndex } from '../components/flat/CompareTable';
 
@@ -20,23 +21,37 @@ describe('format', () => {
     expect(formatPrice(8540000)).toBe('₹85.4 L');
     expect(formatPrice(10000000)).toBe('₹1 Cr');
   });
-  test('price per sq ft', () => expect(pricePerSqft({ price_inr: 1000000, carpet_area_sqft: 500 })).toBe(2000));
+  test('price per sq ft', () =>
+    expect(pricePerSqft({ price_inr: 1000000, carpet_area_sqft: 500 })).toBe(2000));
 });
 
 describe('enquiry validation (same rules as server)', () => {
   const future = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-  const ok = { name: 'Asha Rao', phone: '9876543210', email: 'asha@example.com', preferred_visit_date: future };
-  test.each(['9876543210', '+919876543210', '+91 98765 43210', '6000000000'])('accepts phone %s', (phone) => {
-    expect(enquirySchema.safeParse({ ...ok, phone }).success).toBe(true);
-  });
-  test.each(['12345', '5876543210', '98765432101', 'abcdefghij', '+92 9876543210'])('rejects phone %s', (phone) => {
-    expect(enquirySchema.safeParse({ ...ok, phone }).success).toBe(false);
-  });
+  const ok = {
+    name: 'Asha Rao',
+    phone: '9876543210',
+    email: 'asha@example.com',
+    preferred_visit_date: future,
+  };
+  test.each(['9876543210', '+919876543210', '+91 98765 43210', '6000000000'])(
+    'accepts phone %s',
+    (phone) => {
+      expect(enquirySchema.safeParse({ ...ok, phone }).success).toBe(true);
+    }
+  );
+  test.each(['12345', '5876543210', '98765432101', 'abcdefghij', '+92 9876543210'])(
+    'rejects phone %s',
+    (phone) => {
+      expect(enquirySchema.safeParse({ ...ok, phone }).success).toBe(false);
+    }
+  );
   test.each(['a@b', 'plainaddress', '@example.com'])('rejects email %s', (email) => {
     expect(enquirySchema.safeParse({ ...ok, email }).success).toBe(false);
   });
   test('rejects past visit date and short name', () => {
-    expect(enquirySchema.safeParse({ ...ok, preferred_visit_date: '2020-01-01' }).success).toBe(false);
+    expect(enquirySchema.safeParse({ ...ok, preferred_visit_date: '2020-01-01' }).success).toBe(
+      false
+    );
     expect(enquirySchema.safeParse({ ...ok, name: 'A' }).success).toBe(false);
   });
 });
@@ -46,6 +61,36 @@ describe('compare best value', () => {
     { price_inr: 100, carpet_area_sqft: 10 },
     { price_inr: 80, carpet_area_sqft: 10 },
   ];
-  test('lowest price wins', () => expect(bestIndex(flats, { key: 'price_inr', best: 'min' })).toBe(1));
-  test('ties are not highlighted', () => expect(bestIndex(flats, { key: 'carpet_area_sqft', best: 'max' })).toBe(-1));
+  test('lowest price wins', () =>
+    expect(bestIndex(flats, { key: 'price_inr', best: 'min' })).toBe(1));
+  test('ties are not highlighted', () =>
+    expect(bestIndex(flats, { key: 'carpet_area_sqft', best: 'max' })).toBe(-1));
+});
+
+describe('JK Residency helpers', () => {
+  test('floor names include the basement', () => {
+    expect(floorName(-1)).toBe('Basement');
+    expect(floorName(0)).toBe('Ground Floor');
+    expect(floorName(6)).toBe('Floor 6');
+  });
+  test('unit type labels: apartment, duplex, shop', () => {
+    expect(unitTypeLabel({ bhk: 3, unit_type: 'Apartment' })).toBe('3 BHK');
+    expect(unitTypeLabel({ bhk: 4, unit_type: 'Duplex' })).toBe('4 BHK Duplex');
+    expect(unitTypeLabel({ bhk: 0, unit_type: 'Shop' })).toBe('Shop');
+  });
+  test('flat polygons are read from the floor SVG for the 3D pop-out', () => {
+    const polys = flatPolygonsFromSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg"><g id="flat-101" class="flat"><polygon points="0,0 10,0 10,5"/></g></svg>'
+    );
+    expect(polys).toEqual([
+      {
+        id: 'flat-101',
+        pts: [
+          [0, 0],
+          [10, 0],
+          [10, 5],
+        ],
+      },
+    ]);
+  });
 });

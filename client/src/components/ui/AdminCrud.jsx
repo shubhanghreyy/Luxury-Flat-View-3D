@@ -10,7 +10,17 @@ import Modal from './Modal';
  * Generic admin table with create / edit / delete.
  * fields: [{ name, label, type: 'text'|'number'|'select'|'textarea'|'list'|'json', options, required }]
  */
-export default function AdminCrud({ title, endpoint, params, columns, fields, toForm, fromForm, extraActions, emptyForm = {} }) {
+export default function AdminCrud({
+  title,
+  endpoint,
+  params,
+  columns,
+  fields,
+  toForm,
+  fromForm,
+  extraActions,
+  emptyForm = {},
+}) {
   const { data, loading, error, reload } = useFetch(endpoint, params);
   const [editing, setEditing] = useState(null); // null | {} (new) | row
   const [form, setForm] = useState({});
@@ -38,7 +48,12 @@ export default function AdminCrud({ title, endpoint, params, columns, fields, to
     }
   };
   const remove = async (row) => {
-    if (!window.confirm(`Delete ${row.name || row.flat_number || row.label || `#${row.id}`}? This also deletes everything inside it.`)) return;
+    if (
+      !window.confirm(
+        `Delete ${row.name || row.flat_number || row.label || `#${row.id}`}? This also deletes everything inside it.`
+      )
+    )
+      return;
     try {
       await api.delete(`${endpoint}/${row.id}`);
       toast.success('Deleted');
@@ -75,7 +90,10 @@ export default function AdminCrud({ title, endpoint, params, columns, fields, to
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} className="border-b border-line/10 last:border-0 hover:bg-navy-600/30">
+                <tr
+                  key={row.id}
+                  className="border-b border-line/10 last:border-0 hover:bg-navy-600/30"
+                >
                   {columns.map((c) => (
                     <td key={c.key} className="px-4 py-2.5">
                       {c.render ? c.render(row, reload) : row[c.key]}
@@ -83,10 +101,18 @@ export default function AdminCrud({ title, endpoint, params, columns, fields, to
                   ))}
                   <td className="whitespace-nowrap px-4 py-2.5 text-right">
                     {extraActions?.(row, reload)}
-                    <button className="btn-ghost ml-1 px-2 py-1" onClick={() => open(row)} aria-label={`Edit ${row.id}`}>
+                    <button
+                      className="btn-ghost ml-1 px-2 py-1"
+                      onClick={() => open(row)}
+                      aria-label={`Edit ${row.id}`}
+                    >
                       <Pencil size={14} />
                     </button>
-                    <button className="btn-ghost ml-1 px-2 py-1 text-red-300" onClick={() => remove(row)} aria-label={`Delete ${row.id}`}>
+                    <button
+                      className="btn-ghost ml-1 px-2 py-1 text-red-300"
+                      onClick={() => remove(row)}
+                      aria-label={`Delete ${row.id}`}
+                    >
                       <Trash2 size={14} />
                     </button>
                   </td>
@@ -94,7 +120,10 @@ export default function AdminCrud({ title, endpoint, params, columns, fields, to
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={columns.length + 1} className="px-4 py-10 text-center text-slate-400">
+                  <td
+                    colSpan={columns.length + 1}
+                    className="px-4 py-10 text-center text-slate-400"
+                  >
                     No records yet.
                   </td>
                 </tr>
@@ -104,15 +133,31 @@ export default function AdminCrud({ title, endpoint, params, columns, fields, to
         </div>
       )}
 
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={`${editing?.id ? 'Edit' : 'New'} ${title.replace(/s$/, '').toLowerCase()}`} wide>
+      <Modal
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        title={`${editing?.id ? 'Edit' : 'New'} ${title.replace(/s$/, '').toLowerCase()}`}
+        wide
+      >
         <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
           {fields.map((f) => (
-            <div key={f.name} className={f.type === 'textarea' || f.type === 'json' || f.wide ? 'sm:col-span-2' : ''}>
+            <div
+              key={f.name}
+              className={
+                f.type === 'textarea' || f.type === 'json' || f.wide ? 'sm:col-span-2' : ''
+              }
+            >
               <label className="label" htmlFor={`f-${f.name}`}>
                 {f.label}
               </label>
               {f.type === 'select' ? (
-                <select id={`f-${f.name}`} className="input" required={f.required} value={form[f.name] ?? ''} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}>
+                <select
+                  id={`f-${f.name}`}
+                  className="input"
+                  required={f.required}
+                  value={form[f.name] ?? ''}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                >
                   <option value="">—</option>
                   {f.options.map((o) => (
                     <option key={o.value ?? o} value={o.value ?? o}>
@@ -121,7 +166,13 @@ export default function AdminCrud({ title, endpoint, params, columns, fields, to
                   ))}
                 </select>
               ) : f.type === 'textarea' || f.type === 'json' ? (
-                <textarea id={`f-${f.name}`} rows={f.type === 'json' ? 5 : 3} className="input font-mono text-xs" value={form[f.name] ?? ''} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
+                <textarea
+                  id={`f-${f.name}`}
+                  rows={f.type === 'json' ? 5 : 3}
+                  className="input font-mono text-xs"
+                  value={form[f.name] ?? ''}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
+                />
               ) : (
                 <input
                   id={`f-${f.name}`}

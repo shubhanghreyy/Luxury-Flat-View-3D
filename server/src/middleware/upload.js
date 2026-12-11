@@ -10,13 +10,24 @@ const svgUpload = multer({
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (ext !== '.svg' || file.mimetype !== 'image/svg+xml') {
-      return cb(new AppError(400, 'INVALID_FILE', 'Non-SVG uploads rejected: file must be .svg with type image/svg+xml'));
+      return cb(
+        new AppError(
+          400,
+          'INVALID_FILE',
+          'Non-SVG uploads rejected: file must be .svg with type image/svg+xml'
+        )
+      );
     }
     cb(null, true);
   },
 }).single('file');
 
-const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+const IMAGE_TYPES = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+};
 const imageUpload = multer({
   storage: multer.diskStorage({
     destination: path.join(__dirname, '../../uploads/images'),

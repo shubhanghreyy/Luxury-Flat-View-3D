@@ -4,18 +4,48 @@
 
 VTU Mini Project (BIS585) · Dept. of ISE, Sir M. Visvesvaraya Institute of Technology · 2026-27
 
-![3D tower](screenshots/03-3d-tower.png)
+![JK Residency — click a floor and it pops out in 3D](screenshots/06-jk-floor-popout.png)
 
 ## What it is
 
 Floor Layout Explorer is a full-stack web app for browsing premium residential societies floor by floor:
 
-1. Browse **societies**. Filter them by city, BHK and price, and see "from ₹X Cr" pricing.
+1. Browse **societies**. Filter them by city, BHK and price, and see "from ₹X Cr" pricing. They include **JK Residency, Patna**, a real project by GenX Infracon whose data comes from its brochure.
 2. Open a **building** and see it as a **3D tower**. The tower is extruded from the building's real OpenStreetMap footprint.
 3. **Click a floor on the tower**. The camera glides to it and the floor's **interactive SVG plan** opens, with each flat coloured by status (Available / Booked / Sold).
 4. Click a flat to get the **detail panel**: price, areas, facing, photos, **EMI calculator**, shortlist, compare and **enquiry**.
+   For **JK Residency** the tower is a **3D model built in Blender** from the brochure's vector floor plans. Clicking a floor **slides it out of the building, lifts the floors above it, and pops its flats up as coloured 3D volumes**. Click a flat in 3D to open its panel.
 5. Switch to **3D Plan** to see the same floor as a dollhouse. Walls are extruded from the SVG, and clicking a flat in 3D opens the same panel.
 6. **Admins** manage societies, buildings, floors and flats, change flat status, and **upload floor SVGs without any code change**. Each upload is sanitised and checked against the database, and the result is reported, for example "5 / 6 mapped, unmapped: flat-A107".
+
+### JK Residency (real project, from the brochure)
+
+| | |
+|---|---|
+| Project | **JK Residency** by **GenX Infracon Pvt Ltd**, Maurya Path, R.P.S. Nagar, near R.P.S. Engineering College, Patna · *"Your Place, Your Pace"* |
+| RERA | **BRERAP182828070325251229E00** |
+| Levels | Basement (parking) · Ground (parking + Shop 1, Shop 2) · Floors 1–5 (5 flats: 2 × 3 BHK, 3 × 2 BHK) · Floor 6 (4 flats, including **601, a 4 BHK duplex over the 6th and 7th floors**) |
+| Units | **31**: 2 shops + 29 flats. Carpet, balcony, built-up and super areas and every room size exactly as printed in the brochure |
+| Prices | Not in the brochure. Shown as an **indicative estimate** (super area × ₹5,200/sq ft + ₹40/sq ft floor rise; shops ₹9,500/sq ft) and labelled *"Indicative price — not from brochure"*. Admins can edit them |
+| Also from the brochure | Specifications, amenities, payment plan, nearby distances, building render and interior photos |
+
+The brochure pipeline lives in [`server/seed/jk/`](server/seed/jk):
+
+```
+extract_brochure.py   PDF → vector walls + flat outlines (aligned across floor types) + plan PNGs + photos → assets/geometry.json
+blender_build.py      geometry.json + plan PNGs → Blender (headless) → assets/jk-tower.glb  (one node per storey: L0 … L7)
+data.js               unit areas, room sizes, specs, RERA … transcribed from the brochure
+build.js              seed helpers: copies assets to server/uploads/jk-residency, writes clickable floor SVGs, inserts DB rows
+```
+
+The extracted assets and the GLB are committed, so `npm run seed` needs neither the PDF nor Blender. To rebuild them:
+
+```bash
+pip install -r server/seed/jk/requirements.txt          # pillow, numpy (+ brew install poppler)
+python server/seed/jk/extract_brochure.py "Genx JK Residency_24-4-2025.pdf"
+/Applications/Blender.app/Contents/MacOS/Blender -b -P server/seed/jk/blender_build.py -- \
+    server/seed/jk/assets server/seed/jk/assets/jk-tower.glb [preview.png]
+```
 
 ### The core idea
 
@@ -36,16 +66,21 @@ Changing a flat's status in the admin panel recolours it in the 2D and 3D viewer
 | ![](screenshots/01-home.png) | ![](screenshots/02-societies.png) |
 | **2D plan + detail panel** | **3D plan (dollhouse)** |
 | ![](screenshots/04-2d-plan.png) | ![](screenshots/05-3d-plan.png) |
+| **JK Residency: brochure plan, clickable** | **JK Residency: society page (RERA, specs)** |
+| ![](screenshots/07-jk-2d-plan.png) | ![](screenshots/08-jk-society.png) |
+| **Extruded OSM tower (glass curtain wall)** | **JK Residency: floor pop-out** |
+| ![](screenshots/03-3d-tower.png) | ![](screenshots/06-jk-floor-popout.png) |
 
 ## Features
 
 | Area | Features |
 |---|---|
 | Catalogue | Society list with search, city / BHK / price-range filters, sort, pagination, empty states; society page with photo carousel (credited), amenities, OpenStreetMap / Leaflet map, tower cards |
-| 3D Tower | Real OSM footprint extruded into stacked floors with glass and concrete materials, Poly Haven HDRI lighting, soft shadows and trees. Hovering a floor turns it gold and shows "Floor 3 · 4 available"; clicking opens its plan. Orbit controls with limits; the camera animates to the selected floor |
-| 2D Plan | Sanitised inline SVG (DOMPurify). Flats are found by `#svg_element_id` and coloured by status. Hover tooltip, click, keyboard (Tab + Enter), svg-pan-zoom (wheel, pinch, buttons, reset), legend with live counts, BHK/status filter chips that dim non-matching flats, hatched pattern for Sold, "Layout coming soon" fallback |
+| JK Residency 3D | Blender-built GLB (walls extruded from the brochure's vector plans, textured plan floors, glass skin, wood soffits, duplex top and roof). Click a floor and it **slides out**; the floors above lift and fade; its flats pop up as status-coloured volumes with hover tooltips and click-to-open details. **3D Plan** shows the opened storey on its own |
+| 3D Tower | Real OSM footprint extruded into stacked floors with a glass curtain wall, flush slab bands, corner columns and a roof crown, Poly Haven HDRI lighting, soft shadows and trees. Hovering a floor turns it gold and shows "Floor 3 · 4 available"; clicking opens its plan. Orbit controls with limits; the camera animates to the selected floor |
+| 2D Plan | Sanitised inline SVG (DOMPurify). Flats are found by `#svg_element_id` and coloured by status. Hover tooltip, click, keyboard (Tab + Enter), svg-pan-zoom (wheel, pinch, ±50% buttons, reset); shapes with no database row show a tooltip and a toast instead of doing nothing, legend with live counts, BHK/status filter chips that dim non-matching flats, hatched pattern for Sold, "Layout coming soon" fallback |
 | 3D Plan | Three.js `SVGLoader` parses the same SVG. Walls (`class*="Wall"`) are extruded and rooms (`class^="Space"`) are filled with the status colour; click a flat in 3D to open the panel |
-| Flat panel | Status badge, BHK, carpet/super area, facing, price (₹ Cr / L), ₹/sq ft, photos, EMI calculator `EMI = P·r·(1+r)^n / ((1+r)^n − 1)`, shortlist, compare, enquiry (disabled for Sold) |
+| Flat panel | Status badge, BHK / Duplex / Shop, carpet / balcony / built-up / super area, room sizes (JK), indicative-price note, facing, price (₹ Cr / L), ₹/sq ft, photos, EMI calculator `EMI = P·r·(1+r)^n / ((1+r)^n − 1)`, shortlist, compare, enquiry (disabled for Sold) |
 | Shortlist & compare | Zustand store persisted to localStorage, badge count in the navbar, up to 3 flats side by side with the best value per row highlighted, toast when adding a 4th |
 | Enquiry | react-hook-form + zod using the same rules as the server: Indian mobile `^[6-9]\d{9}$` (optional +91), email, future date. Rate-limited on the server |
 | Admin | JWT login (8 h, HS256), dashboard (totals, 14-day enquiry chart, status pie), CRUD for all entities, inline status changes, drag-and-drop SVG upload with mapping report and live preview (unmapped shapes outlined in red), enquiry inbox |
@@ -54,6 +89,7 @@ Changing a flat's status in the admin panel recolours it in the 2D and 3D viewer
 ## Tech stack
 
 **Frontend:** React 18, Vite, React Router v6, Tailwind CSS, three + @react-three/fiber + @react-three/drei, svg-pan-zoom, axios, zustand, react-hook-form + zod, DOMPurify, Leaflet, lucide-react, react-hot-toast
+**3D model:** Blender 5 (headless Python script, glTF export) · poppler + Pillow for the brochure extraction
 **Backend:** Node.js 20+, Express, mysql2 (promise pool), MySQL 8 (portable SQL), jsonwebtoken, bcryptjs, multer, @xmldom/xmldom + xpath, helmet, cors, express-rate-limit, morgan, dotenv, zod
 **Tooling:** npm workspaces, concurrently, ESLint, Prettier, Vitest + React Testing Library, Jest + Supertest, Docker Compose (MySQL + Adminer)
 
@@ -123,6 +159,9 @@ erDiagram
     decimal longitude
     json amenities
     json gallery
+    varchar developer
+    varchar rera_number
+    json details "specs, nearby, payment plan"
   }
   BUILDINGS {
     int id PK
@@ -132,11 +171,13 @@ erDiagram
     int total_floors
     json footprint_geojson
     decimal floor_height_m
+    varchar model_path "Blender GLB (optional)"
+    json model_meta
   }
   FLOORS {
     int id PK
     int building_id FK
-    int level
+    int level "-1 basement, 0 ground"
     varchar label
     varchar svg_path
   }
@@ -145,11 +186,16 @@ erDiagram
     int floor_id FK
     varchar flat_number
     varchar svg_element_id "maps to SVG id"
+    enum unit_type "Apartment, Duplex, Shop"
     tinyint bhk
     int carpet_area_sqft
     int super_area_sqft
+    int balcony_area_sqft
+    int builtup_area_sqft
+    json rooms
     enum facing
     bigint price_inr
+    varchar price_note
     enum status
     json photos
     varchar source_ref
@@ -171,8 +217,9 @@ Full schema: [`server/db/schema.sql`](server/db/schema.sql)
 
 | Data | Source | How it is used |
 |---|---|---|
+| JK Residency | **GenX Infracon brochure** (PDF, 24-04-2025) | Areas, room sizes, plans, specs, RERA, photos. Vector walls are extracted from the PDF and turned into a 3D model in Blender (see above) |
 | Floor plans | **CubiCasa5K** (Zenodo, CC BY-NC 4.0) | The seed reads the 5.4 GB zip's index with **HTTP range requests** and extracts only 30 `model.svg` files (~2 MB in total). Each floor plate is composed from 6 real units around a corridor with 2 lifts and 2 staircases. BHK = the number of `Space Bedroom` rooms in the unit |
-| Tower footprints | **OpenStreetMap** Overpass API (ODbL) | Real `building=apartments` outlines near Whitefield, Powai and Gachibowli, converted to local metres and extruded in Three.js |
+| Tower footprints | **OpenStreetMap** Overpass API (ODbL) | Real `building=apartments` outlines near Whitefield and Powai, converted to local metres and extruded in Three.js |
 | Price / area / BHK | **Kaggle** "Housing Prices in Metropolitan Areas of India" | A row with the same BHK is sampled per flat, and its price/sq ft is scaled to the society. Without Kaggle credentials, a clearly labelled **illustrative** fallback CSV is used (see `server/seed/data/sample/README.md`) |
 | Photos | **Wikimedia Commons** API | Only CC BY / CC BY-SA / CC0 / PD files are kept; author and licence are stored and shown on every image |
 | Lighting / materials | **Poly Haven** (CC0) | 1k HDRI + concrete texture saved to `client/public/assets/` |
@@ -184,6 +231,7 @@ Full schema: [`server/db/schema.sql`](server/db/schema.sql)
 ### Prerequisites
 - Node.js **20+** and npm
 - MySQL **8+**, either via Docker (`docker compose`) or a local install (e.g. `brew install mysql`)
+- *Optional:* Blender 4+/5 and poppler, only if you want to rebuild the JK Residency model from the brochure
 
 ### Run it
 
@@ -231,7 +279,7 @@ The default `server/.env` values then work as they are.
 `.env` files are git-ignored. Only the `.env.example` files are committed.
 
 ### Using the real Kaggle dataset
-Either add `KAGGLE_USERNAME` / `KAGGLE_KEY` to `server/.env` (kaggle.com → Settings → *Create New Token*), or download the dataset and put `Bangalore.csv`, `Mumbai.csv` and `Hyderabad.csv` in `server/seed/data/kaggle/`. Then run `npm run seed` again.
+Either add `KAGGLE_USERNAME` / `KAGGLE_KEY` to `server/.env` (kaggle.com → Settings → *Create New Token*), or download the dataset and put `Bangalore.csv` and `Mumbai.csv` in `server/seed/data/kaggle/`. Then run `npm run seed` again.
 
 ## Scripts
 
@@ -243,7 +291,7 @@ Either add `KAGGLE_USERNAME` / `KAGGLE_KEY` to `server/.env` (kaggle.com → Set
 | `npm run lint` | ESLint for both workspaces |
 | `npm run build -w client` | Production build of the SPA |
 
-Seed output: 3 societies × 2 towers × (Ground + 5 floors) × 6 flats = **216 flats**, about 60% Available / 25% Booked / 15% Sold. One floor (Aurelia Heights · Tower A · Floor 1) deliberately uses `flat-A107` in the SVG while the database has `flat-A106`, to demo the "unmapped flats" check.
+Seed output: **3 societies, 5 buildings, 175 units**. Aurelia Heights and Verdant Court each have 2 towers × (Ground + 5 floors) × 6 flats = 144 flats, about 60% Available / 25% Booked / 15% Sold. JK Residency has 1 building with Basement + Ground + 6 floors and 31 units from the brochure (all Available, since the brochure gives no status). One floor (Aurelia Heights · Tower A · Floor 1) deliberately uses `flat-A107` in the SVG while the database has `flat-A106`, to demo the "unmapped flats" check.
 
 ## REST API (`/api`)
 
@@ -253,7 +301,7 @@ Seed output: 3 societies × 2 towers × (Ground + 5 floors) × 6 flats = **216 f
 | GET | `/societies/cities` | Distinct cities |
 | GET | `/societies/:slug` | Details + buildings + amenities + gallery |
 | GET | `/societies/:slug/buildings/:buildingSlug` | Building by slug (same payload as below) |
-| GET | `/buildings/:id` | Building + floors (available/booked/sold counts) + footprint |
+| GET | `/buildings/:id` | Building + floors (available/booked/sold counts) + footprint + `model_path` / `model_meta` (GLB) |
 | GET | `/floors/:id` | `{ floor, svg_path, flats }`; 404 if missing, `svg_path: null` if no SVG |
 | GET | `/flats/:id` | Full flat with society/building/floor names |
 | GET | `/flats?ids=1,2,3` | Compare (max 3, otherwise 400) |
@@ -274,12 +322,14 @@ Every admin route returns **401** without a valid token. Errors always look like
 ## Tests
 
 ```
-server  (Jest + Supertest)    26 tests — admin 401s, enquiry validation, SVG upload (.png, renamed PNG, script stripping, 5/6 report),
+server  (Jest + Supertest)    27 tests — admin 401s, enquiry validation, SVG upload (.png, renamed PNG, script stripping, 5/6 report),
                                           filters + empty state, missing floor 404, svg_path null, compare max 3,
-                                          status change reflected, every seeded svg_element_id exists in its SVG (except the demo one)
-client  (Vitest + RTL)        29 tests — EMI formula, ₹ formatting, phone/email/date validation, compare refuses a 4th flat,
+                                          status change reflected, every seeded svg_element_id exists in its SVG (except the demo one),
+                                          JK Residency matches the brochure (31 units, duplex 601, 2 shops, GLB present)
+client  (Vitest + RTL)        34 tests — EMI formula, ₹ formatting, phone/email/date validation, compare refuses a 4th flat,
                                           SVG sanitising + colours match status + recolour on change, click/Enter selection,
-                                          filter dimming, unmapped outline, fallback card, legend counts, society list + empty state
+                                          filter dimming, unmapped outline + click feedback, zoom step, fallback card, legend counts,
+                                          society list + empty state, basement/duplex/shop labels, SVG → 3D flat polygons
 ```
 
 DB-backed server tests are skipped with a warning if the database has not been seeded.
@@ -305,6 +355,7 @@ DB-backed server tests are skipped with a warning if the database has not been s
 │   │   ├── 00_init_db.js · 01_download_datasets.js · 02_build_floor_svgs.js · 03_seed_db.js
 │   │   ├── config.js · lib/remoteZip.js     (HTTP-range ZIP reader for CubiCasa5K)
 │   │   ├── demo/                            files for the admin upload demo
+│   │   ├── jk/                              JK Residency: brochure extraction, Blender script, data, seed helpers, assets/ (GLB, plans, photos)
 │   │   └── data/ (gitignored downloads, + LICENSES.md and sample/)
 │   ├── uploads/{svg/, images/, models/}
 │   └── tests/
@@ -315,7 +366,7 @@ DB-backed server tests are skipped with a warning if the database has not been s
     │   ├── store/{shortlist.js, auth.js}
     │   ├── pages/{Home, SocietyList, SocietyDetail, BuildingView, Compare, Shortlist, Credits, NotFound}.jsx
     │   ├── pages/admin/{AdminLayout, Login, Dashboard, Societies, Buildings, Floors, Flats, Enquiries}.jsx
-    │   ├── components/three/{BuildingTower3D, FloorPlan3D, SceneEnv}.jsx
+    │   ├── components/three/{BuildingTower3D, ModelTower3D, FloorPlan3D, SceneEnv}.jsx
     │   ├── components/plan/{SvgFloorViewer, Legend, FloorSelector}.jsx · useFloorSvg.js
     │   ├── components/flat/{FlatDetailPanel, FlatCard, CompareTable, EmiCalculator}.jsx
     │   ├── components/forms/{EnquiryForm.jsx, enquirySchema.js}
@@ -327,4 +378,4 @@ DB-backed server tests are skipped with a warning if the database has not been s
 
 ## Licence & credits
 
-The code is written for academic use. The data keeps its original licences. CubiCasa5K is **CC BY-NC 4.0 (non-commercial)**, so this project must not be used commercially without replacing those plans. See [`server/seed/data/LICENSES.md`](server/seed/data/LICENSES.md) and the in-app **Data & Asset Credits** page.
+The code is written for academic use. The data keeps its original licences. CubiCasa5K is **CC BY-NC 4.0 (non-commercial)**, so this project must not be used commercially without replacing those plans. The JK Residency brochure content (data, plans, render, photos) is © GenX Infracon Pvt Ltd and is used here only for this academic demo. See [`server/seed/data/LICENSES.md`](server/seed/data/LICENSES.md) and the in-app **Data & Asset Credits** page.

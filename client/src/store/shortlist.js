@@ -13,12 +13,18 @@ export const useShortlist = create(
       toggle: (flat) => {
         const exists = get().items.some((i) => i.id === flat.id);
         set({
-          items: exists ? get().items.filter((i) => i.id !== flat.id) : [...get().items, pick(flat)],
+          items: exists
+            ? get().items.filter((i) => i.id !== flat.id)
+            : [...get().items, pick(flat)],
           compare: exists ? get().compare.filter((c) => c !== flat.id) : get().compare,
         });
         return !exists;
       },
-      remove: (id) => set({ items: get().items.filter((i) => i.id !== id), compare: get().compare.filter((c) => c !== id) }),
+      remove: (id) =>
+        set({
+          items: get().items.filter((i) => i.id !== id),
+          compare: get().compare.filter((c) => c !== id),
+        }),
       /** returns { ok, reason } — refuses a 4th flat */
       addToCompare: (flat) => {
         const { compare, items } = get();

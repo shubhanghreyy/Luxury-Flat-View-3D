@@ -9,7 +9,12 @@ const { router } = require('./routes');
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(','), credentials: false }));
+app.use(
+  cors({
+    origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(','),
+    credentials: false,
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
@@ -28,7 +33,9 @@ app.use(
 );
 
 app.use('/api', router);
-app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } }));
+app.use('/api', (_req, res) =>
+  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Route not found' } })
+);
 app.use(errorHandler);
 
 module.exports = app;

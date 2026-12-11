@@ -7,7 +7,14 @@ export default function Photo({ src, alt, className = '', credit, license, sourc
   return (
     <figure className={`relative overflow-hidden bg-navy-800 ${className}`}>
       {src && !failed ? (
-        <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} referrerPolicy="no-referrer" />
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          className="h-full w-full object-cover"
+          onError={() => setFailed(true)}
+          referrerPolicy="no-referrer"
+        />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-navy-700 to-navy-900 text-line">
           <ImageOff aria-hidden />

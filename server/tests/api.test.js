@@ -25,14 +25,21 @@ describe('admin auth', () => {
   });
 
   test('rejects a forged token', async () => {
-    const res = await request(app).get('/api/admin/flats').set('Authorization', 'Bearer abc.def.ghi');
+    const res = await request(app)
+      .get('/api/admin/flats')
+      .set('Authorization', 'Bearer abc.def.ghi');
     expect(res.status).toBe(401);
   });
 });
 
 describe('enquiry validation', () => {
   const future = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-  const valid = { name: 'Asha Rao', phone: '9876543210', email: 'asha@example.com', preferred_visit_date: future };
+  const valid = {
+    name: 'Asha Rao',
+    phone: '9876543210',
+    email: 'asha@example.com',
+    preferred_visit_date: future,
+  };
 
   test.each([
     [{ phone: '12345' }, /mobile/],
@@ -41,7 +48,9 @@ describe('enquiry validation', () => {
     [{ name: 'A' }, /Name/],
     [{ preferred_visit_date: '2020-01-01' }, /future/],
   ])('rejects %o', async (patch, msg) => {
-    const res = await request(app).post('/api/enquiries').send({ ...valid, ...patch });
+    const res = await request(app)
+      .post('/api/enquiries')
+      .send({ ...valid, ...patch });
     expect(res.status).toBe(400);
     expect(res.body.error.message).toMatch(msg);
   });
@@ -49,9 +58,13 @@ describe('enquiry validation', () => {
   test('accepts valid input incl. +91 prefix', async () => {
     if (!hasDb) return;
     const [[flat]] = await pool.query("SELECT id FROM flats WHERE status='Available' LIMIT 1");
-    const res = await request(app).post('/api/enquiries').send({ ...valid, phone: '+91 98765 43210', flat_id: flat.id });
+    const res = await request(app)
+      .post('/api/enquiries')
+      .send({ ...valid, phone: '+91 98765 43210', flat_id: flat.id });
     expect(res.status).toBe(201);
-    const [[row]] = await pool.query('SELECT phone FROM enquiries WHERE id = ?', [res.body.data.id]);
+    const [[row]] = await pool.query('SELECT phone FROM enquiries WHERE id = ?', [
+      res.body.data.id,
+    ]);
     expect(row.phone).toBe('9876543210');
     await pool.query('DELETE FROM enquiries WHERE id = ?', [res.body.data.id]);
   });
@@ -59,7 +72,9 @@ describe('enquiry validation', () => {
   test('refuses enquiries for sold flats', async () => {
     if (!hasDb) return;
     const [[flat]] = await pool.query("SELECT id FROM flats WHERE status='Sold' LIMIT 1");
-    const res = await request(app).post('/api/enquiries').send({ ...valid, flat_id: flat.id });
+    const res = await request(app)
+      .post('/api/enquiries')
+      .send({ ...valid, flat_id: flat.id });
     expect(res.status).toBe(409);
   });
 });
@@ -68,7 +83,10 @@ describe('SVG upload', () => {
   const auth = () => ({ Authorization: `Bearer ${adminToken()}` });
 
   test('rejects a .png', async () => {
-    const res = await request(app).post('/api/admin/floors/1/svg').set(auth()).attach('file', path.join(DEMO, 'photo.png'));
+    const res = await request(app)
+      .post('/api/admin/floors/1/svg')
+      .set(auth())
+      .attach('file', path.join(DEMO, 'photo.png'));
     expect(res.status).toBe(400);
     expect(res.body.error.message).toMatch(/Non-SVG/);
   });
@@ -92,7 +110,9 @@ describe('SVG upload', () => {
     const res = await request(app)
       .post(`/api/admin/floors/${floor.id}/svg`)
       .set(auth())
-      .attach('file', path.join(DEMO, 'aurelia-tower-a-floor1-missing-id.svg'), { contentType: 'image/svg+xml' });
+      .attach('file', path.join(DEMO, 'aurelia-tower-a-floor1-missing-id.svg'), {
+        contentType: 'image/svg+xml',
+      });
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ mapped: 5, total: 6, unmappedSvgIds: ['flat-A107'] });
     expect(res.body.data.flatsWithoutShape.map((f) => f.svg_element_id)).toEqual(['flat-A106']);
@@ -136,7 +156,9 @@ describe('public catalogue', () => {
 
   test('status change is reflected in the floor payload', async () => {
     if (!hasDb) return;
-    const [[flat]] = await pool.query("SELECT id, floor_id, status FROM flats WHERE status='Available' LIMIT 1");
+    const [[flat]] = await pool.query(
+      "SELECT id, floor_id, status FROM flats WHERE status='Available' LIMIT 1"
+    );
     const res = await request(app)
       .patch(`/api/admin/flats/${flat.id}/status`)
       .set('Authorization', `Bearer ${adminToken()}`)

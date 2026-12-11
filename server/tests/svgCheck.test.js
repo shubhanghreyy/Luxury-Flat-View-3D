@@ -1,4 +1,9 @@
-const { sanitiseSvg, listFlatIds, mappingReport, parseSvg } = require('../src/services/svgCheck.service');
+const {
+  sanitiseSvg,
+  listFlatIds,
+  mappingReport,
+  parseSvg,
+} = require('../src/services/svgCheck.service');
 
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
   <script>alert(1)</script>
@@ -17,7 +22,9 @@ describe('svgCheck.service', () => {
     expect(svg).not.toMatch(/onclick/);
     expect(svg).not.toMatch(/evil\.example/);
     expect(svg).toMatch(/href="#flat-A101"/); // internal refs kept
-    expect(removed).toEqual(expect.arrayContaining(['<script>', '<foreignObject>', '@onclick', '@href']));
+    expect(removed).toEqual(
+      expect.arrayContaining(['<script>', '<foreignObject>', '@onclick', '@href'])
+    );
   });
 
   test('lists flat ids', () => {
@@ -25,10 +32,13 @@ describe('svgCheck.service', () => {
   });
 
   test('builds a mapping report', () => {
-    const report = mappingReport(['flat-A101', 'flat-A107'], [
-      { id: 1, flat_number: 'A101', svg_element_id: 'flat-A101' },
-      { id: 2, flat_number: 'A106', svg_element_id: 'flat-A106' },
-    ]);
+    const report = mappingReport(
+      ['flat-A101', 'flat-A107'],
+      [
+        { id: 1, flat_number: 'A101', svg_element_id: 'flat-A101' },
+        { id: 2, flat_number: 'A106', svg_element_id: 'flat-A106' },
+      ]
+    );
     expect(report).toMatchObject({ mapped: 1, total: 2, unmappedSvgIds: ['flat-A107'] });
     expect(report.flatsWithoutShape[0].flat_number).toBe('A106');
   });

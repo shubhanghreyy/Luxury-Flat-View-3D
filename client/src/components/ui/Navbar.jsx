@@ -17,12 +17,22 @@ export default function Navbar() {
       </NavLink>
       <NavLink to="/compare" className={linkCls} onClick={() => setOpen(false)}>
         <GitCompare size={16} aria-hidden /> Compare
-        {compareCount > 0 && <span className="rounded-full bg-line/30 px-2 text-xs">{compareCount}</span>}
+        {compareCount > 0 && (
+          <span className="rounded-full bg-line/30 px-2 text-xs">{compareCount}</span>
+        )}
       </NavLink>
-      <NavLink to="/shortlist" className={linkCls} onClick={() => setOpen(false)} aria-label={`Shortlist, ${count} flats`}>
+      <NavLink
+        to="/shortlist"
+        className={linkCls}
+        onClick={() => setOpen(false)}
+        aria-label={`Shortlist, ${count} flats`}
+      >
         <Heart size={16} aria-hidden /> Shortlist
         {count > 0 && (
-          <span data-testid="shortlist-badge" className="rounded-full bg-gold px-2 text-xs font-bold text-navy-900">
+          <span
+            data-testid="shortlist-badge"
+            className="rounded-full bg-gold px-2 text-xs font-bold text-navy-900"
+          >
             {count}
           </span>
         )}
@@ -39,11 +49,18 @@ export default function Navbar() {
           </span>
         </Link>
         <div className="hidden items-center gap-1 md:flex">{links}</div>
-        <button className="btn-ghost md:hidden" onClick={() => setOpen(!open)} aria-label="Toggle menu" aria-expanded={open}>
+        <button
+          className="btn-ghost md:hidden"
+          onClick={() => setOpen(!open)}
+          aria-label="Toggle menu"
+          aria-expanded={open}
+        >
           {open ? <X size={18} /> : <Menu size={18} />}
         </button>
       </nav>
-      {open && <div className="flex flex-col border-t border-line/20 px-4 py-2 md:hidden">{links}</div>}
+      {open && (
+        <div className="flex flex-col border-t border-line/20 px-4 py-2 md:hidden">{links}</div>
+      )}
     </header>
   );
 }

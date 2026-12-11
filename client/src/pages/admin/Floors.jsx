@@ -12,9 +12,16 @@ import useFloorSvg from '../../components/plan/useFloorSvg';
 function MappingReport({ report }) {
   const ok = report.mapped === report.total && !report.unmappedSvgIds.length;
   return (
-    <div className={`rounded-xl border p-4 ${ok ? 'border-status-available/60 bg-status-available/10' : 'border-red-400/60 bg-red-500/10'}`} data-testid="mapping-report">
+    <div
+      className={`rounded-xl border p-4 ${ok ? 'border-status-available/60 bg-status-available/10' : 'border-red-400/60 bg-red-500/10'}`}
+      data-testid="mapping-report"
+    >
       <div className="flex items-center gap-3">
-        {ok ? <CheckCircle2 className="text-status-available" aria-hidden /> : <XCircle className="text-red-400" aria-hidden />}
+        {ok ? (
+          <CheckCircle2 className="text-status-available" aria-hidden />
+        ) : (
+          <XCircle className="text-red-400" aria-hidden />
+        )}
         <p className={`text-3xl font-bold ${ok ? 'text-status-available' : 'text-red-300'}`}>
           {report.mapped} / {report.total}
         </p>
@@ -22,15 +29,19 @@ function MappingReport({ report }) {
       </div>
       {report.unmappedSvgIds.length > 0 && (
         <p className="mt-3 text-sm">
-          <b className="text-red-300">Unmapped SVG ids</b> (shape exists, no DB flat): <code>{report.unmappedSvgIds.join(', ')}</code>
+          <b className="text-red-300">Unmapped SVG ids</b> (shape exists, no DB flat):{' '}
+          <code>{report.unmappedSvgIds.join(', ')}</code>
         </p>
       )}
       {report.flatsWithoutShape.length > 0 && (
         <p className="mt-1 text-sm">
-          <b className="text-red-300">Flats without a shape:</b> {report.flatsWithoutShape.map((f) => `${f.flat_number} (${f.svg_element_id})`).join(', ')}
+          <b className="text-red-300">Flats without a shape:</b>{' '}
+          {report.flatsWithoutShape.map((f) => `${f.flat_number} (${f.svg_element_id})`).join(', ')}
         </p>
       )}
-      {report.sanitised?.length > 0 && <p className="mt-1 text-xs text-gold">Sanitised: removed {report.sanitised.join(', ')}</p>}
+      {report.sanitised?.length > 0 && (
+        <p className="mt-1 text-xs text-gold">Sanitised: removed {report.sanitised.join(', ')}</p>
+      )}
     </div>
   );
 }
@@ -40,7 +51,14 @@ function Preview({ floorId, svgPath }) {
   const svg = useFloorSvg(svgPath);
   if (floor.loading || svg.status === 'loading') return <Spinner />;
   if (svg.status !== 'ready') return null;
-  return <SvgFloorViewer svg={svg.svg} flats={floor.data?.data?.flats || []} showUnmapped className="h-[380px]" />;
+  return (
+    <SvgFloorViewer
+      svg={svg.svg}
+      flats={floor.data?.data?.flats || []}
+      showUnmapped
+      className="h-[380px]"
+    />
+  );
 }
 
 function SvgManager({ floor, onClose, onUploaded }) {
@@ -82,7 +100,12 @@ function SvgManager({ floor, onClose, onUploaded }) {
   };
 
   return (
-    <Modal open onClose={onClose} title={`${floor.society_name} · ${floor.building_name} · ${floor.label}`} wide>
+    <Modal
+      open
+      onClose={onClose}
+      title={`${floor.society_name} · ${floor.building_name} · ${floor.label}`}
+      wide
+    >
       <div className="space-y-4">
         <label
           onDragOver={(e) => {
@@ -101,8 +124,16 @@ function SvgManager({ floor, onClose, onUploaded }) {
           <span className="text-sm">
             Drag &amp; drop a floor SVG here, or <span className="text-gold underline">browse</span>
           </span>
-          <span className="text-xs text-slate-500">.svg only · max 2 MB · scripts and event handlers are stripped</span>
-          <input type="file" accept=".svg,image/svg+xml" className="sr-only" onChange={(e) => upload(e.target.files[0])} data-testid="svg-input" />
+          <span className="text-xs text-slate-500">
+            .svg only · max 2 MB · scripts and event handlers are stripped
+          </span>
+          <input
+            type="file"
+            accept=".svg,image/svg+xml"
+            className="sr-only"
+            onChange={(e) => upload(e.target.files[0])}
+            data-testid="svg-input"
+          />
         </label>
         <div className="flex gap-2">
           <button className="btn-ghost" onClick={check} disabled={busy || !svgPath}>
@@ -111,12 +142,19 @@ function SvgManager({ floor, onClose, onUploaded }) {
         </div>
         {busy && <Spinner label="Working…" />}
         {report?.error && (
-          <p className="rounded-xl border border-red-400/60 bg-red-500/10 p-4 text-sm text-red-300" role="alert">
+          <p
+            className="rounded-xl border border-red-400/60 bg-red-500/10 p-4 text-sm text-red-300"
+            role="alert"
+          >
             {report.error}
           </p>
         )}
         {report && !report.error && <MappingReport report={report} />}
-        {svgPath ? <Preview floorId={floor.id} svgPath={svgPath} /> : <p className="text-sm text-slate-400">No SVG uploaded for this floor yet.</p>}
+        {svgPath ? (
+          <Preview floorId={floor.id} svgPath={svgPath} />
+        ) : (
+          <p className="text-sm text-slate-400">No SVG uploaded for this floor yet.</p>
+        )}
       </div>
     </Modal>
   );
@@ -127,14 +165,22 @@ export default function Floors() {
   const [buildingId, setBuildingId] = useState('');
   const [managing, setManaging] = useState(null);
   const [nonce, setNonce] = useState(0);
-  const options = (buildings.data?.data || []).map((b) => ({ value: b.id, label: `${b.society_name} · ${b.name}` }));
+  const options = (buildings.data?.data || []).map((b) => ({
+    value: b.id,
+    label: `${b.society_name} · ${b.name}`,
+  }));
   return (
     <div className="space-y-4">
       <div className="max-w-sm">
         <label className="label" htmlFor="fb">
           Filter by building
         </label>
-        <select id="fb" className="input" value={buildingId} onChange={(e) => setBuildingId(e.target.value)}>
+        <select
+          id="fb"
+          className="input"
+          value={buildingId}
+          onChange={(e) => setBuildingId(e.target.value)}
+        >
           <option value="">All buildings</option>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -156,7 +202,12 @@ export default function Floors() {
           {
             key: 'svg_path',
             label: 'SVG',
-            render: (r) => (r.svg_path ? <span className="text-status-available">✓ uploaded</span> : <span className="text-slate-500">— none</span>),
+            render: (r) =>
+              r.svg_path ? (
+                <span className="text-status-available">✓ uploaded</span>
+              ) : (
+                <span className="text-slate-500">— none</span>
+              ),
           },
         ]}
         extraActions={(row) => (
@@ -169,9 +220,19 @@ export default function Floors() {
           { name: 'level', label: 'Level (0 = Ground)', type: 'number', required: true },
           { name: 'label', label: 'Label', required: true, placeholder: 'Floor 6' },
         ]}
-        fromForm={(f) => ({ building_id: Number(f.building_id), level: Number(f.level), label: f.label })}
+        fromForm={(f) => ({
+          building_id: Number(f.building_id),
+          level: Number(f.level),
+          label: f.label,
+        })}
       />
-      {managing && <SvgManager floor={managing} onClose={() => setManaging(null)} onUploaded={() => setNonce((n) => n + 1)} />}
+      {managing && (
+        <SvgManager
+          floor={managing}
+          onClose={() => setManaging(null)}
+          onUploaded={() => setNonce((n) => n + 1)}
+        />
+      )}
     </div>
   );
 }

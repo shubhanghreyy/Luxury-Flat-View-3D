@@ -20,11 +20,24 @@ export default function FloorSelector({ floors = [], selectedId, onSelect }) {
               <span className="text-xs text-slate-400">{f.available} avail.</span>
             </div>
             <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-navy-900" aria-hidden>
-              <span style={{ width: `${(f.available / total) * 100}%`, background: STATUS_COLORS.Available }} />
-              <span style={{ width: `${(f.booked / total) * 100}%`, background: STATUS_COLORS.Booked }} />
-              <span style={{ width: `${(f.sold / total) * 100}%`, background: STATUS_COLORS.Sold }} />
+              <span
+                style={{
+                  width: `${(f.available / total) * 100}%`,
+                  background: STATUS_COLORS.Available,
+                }}
+              />
+              <span
+                style={{ width: `${(f.booked / total) * 100}%`, background: STATUS_COLORS.Booked }}
+              />
+              <span
+                style={{ width: `${(f.sold / total) * 100}%`, background: STATUS_COLORS.Sold }}
+              />
             </div>
-            {!f.svg_path && <span className="mt-1 block text-[10px] uppercase tracking-wider text-slate-500">No layout yet</span>}
+            {!f.svg_path && (
+              <span className="mt-1 block text-[10px] uppercase tracking-wider text-slate-500">
+                No layout yet
+              </span>
+            )}
           </button>
         );
       })}

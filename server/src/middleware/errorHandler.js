@@ -7,10 +7,14 @@ module.exports = (err, _req, res, _next) => {
     return res.status(400).json({ error: { code: 'UPLOAD_ERROR', message } });
   }
   if (err && err.code === 'ER_DUP_ENTRY') {
-    return res.status(409).json({ error: { code: 'DUPLICATE', message: 'A record with these values already exists' } });
+    return res
+      .status(409)
+      .json({ error: { code: 'DUPLICATE', message: 'A record with these values already exists' } });
   }
   if (err && err.code === 'ER_NO_REFERENCED_ROW_2') {
-    return res.status(400).json({ error: { code: 'BAD_REFERENCE', message: 'Referenced record does not exist' } });
+    return res
+      .status(400)
+      .json({ error: { code: 'BAD_REFERENCE', message: 'Referenced record does not exist' } });
   }
   const status = err.status || 500;
   if (status >= 500 && process.env.NODE_ENV !== 'test') console.error(err);

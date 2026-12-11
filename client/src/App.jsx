@@ -12,7 +12,10 @@ export default function App() {
   const isAdmin = pathname.startsWith('/admin');
   return (
     <div className="flex min-h-screen flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn-gold">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 btn-gold"
+      >
         Skip to content
       </a>
       {!isAdmin && <Navbar />}
@@ -26,7 +29,9 @@ export default function App() {
       {!isAdmin && <Footer />}
       <Toaster
         position="bottom-right"
-        toastOptions={{ style: { background: '#1e3048', color: '#fff', border: '1px solid rgba(91,140,196,.5)' } }}
+        toastOptions={{
+          style: { background: '#1e3048', color: '#fff', border: '1px solid rgba(91,140,196,.5)' },
+        }}
       />
     </div>
   );

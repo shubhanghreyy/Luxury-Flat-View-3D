@@ -41,7 +41,13 @@ export default function Shortlist() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((f) => (
-              <FlatCard key={f.id} flat={f} onRemove={remove} onCompare={onCompare} inCompare={compare.includes(f.id)} />
+              <FlatCard
+                key={f.id}
+                flat={f}
+                onRemove={remove}
+                onCompare={onCompare}
+                inCompare={compare.includes(f.id)}
+              />
             ))}
           </div>
         )}

@@ -16,14 +16,36 @@ export default function EmiCalculator({ price }) {
         </label>
         <span className="font-semibold text-white">{fmt(value)}</span>
       </div>
-      <input id={`emi-${label}`} type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} className="w-full accent-[#d9a441]" />
+      <input
+        id={`emi-${label}`}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => set(Number(e.target.value))}
+        className="w-full accent-[#d9a441]"
+      />
     </div>
   );
   return (
-    <section className="rounded-xl border border-line/25 bg-navy-900/70 p-4" aria-label="EMI calculator">
-      <h4 className="mb-3 font-sans text-sm font-semibold uppercase tracking-wider text-gold">EMI calculator</h4>
+    <section
+      className="rounded-xl border border-line/25 bg-navy-900/70 p-4"
+      aria-label="EMI calculator"
+    >
+      <h4 className="mb-3 font-sans text-sm font-semibold uppercase tracking-wider text-gold">
+        EMI calculator
+      </h4>
       <div className="space-y-3">
-        {slider('Loan amount', principal, setPrincipal, Math.round(price * 0.1), price, 10000, formatPrice)}
+        {slider(
+          'Loan amount',
+          principal,
+          setPrincipal,
+          Math.round(price * 0.1),
+          price,
+          10000,
+          formatPrice
+        )}
         {slider('Interest rate', rate, setRate, 6, 14, 0.05, (v) => `${v.toFixed(2)}%`)}
         {slider('Tenure', years, setYears, 5, 30, 1, (v) => `${v} yrs`)}
       </div>

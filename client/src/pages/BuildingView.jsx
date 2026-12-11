@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Box, Building2, Layers } from 'lucide-react';
+import { Box, Building2, Layers, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../api/client';
 import useFetch from '../components/ui/useFetch';
 import Spinner from '../components/ui/Spinner';
@@ -11,7 +12,90 @@ import SvgFloorViewer, { LayoutFallback } from '../components/plan/SvgFloorViewe
 import useFloorSvg from '../components/plan/useFloorSvg';
 import BuildingTower3D from '../components/three/BuildingTower3D';
 import FloorPlan3D from '../components/three/FloorPlan3D';
+import ModelTower3D from '../components/three/ModelTower3D';
 import FlatDetailPanel from '../components/flat/FlatDetailPanel';
+import { STATUS_COLORS, formatPrice, unitTypeLabel } from '../utils/format';
+
+/** Right-hand panel when a floor is selected but no flat yet (keeps the panel in step with the selection). */
+function FloorSummary({ floor, flats, loading, onSelectFlat, onOpen, onClear, hasModel, view }) {
+  return (
+    <div className="space-y-4" data-testid="floor-summary">
+      <header className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-slate-400">Selected floor</p>
+          <h2 className="text-2xl">{floor.label}</h2>
+        </div>
+        <button
+          className="btn-ghost px-2 py-1"
+          onClick={onClear}
+          aria-label="Clear floor selection"
+        >
+          <X size={16} />
+        </button>
+      </header>
+      <div className="grid grid-cols-3 gap-2 text-center text-sm">
+        {[
+          ['Available', floor.available],
+          ['Booked', floor.booked],
+          ['Sold', floor.sold],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-xl bg-navy-900/70 py-2">
+            <p className="text-lg font-bold" style={{ color: STATUS_COLORS[k] }}>
+              {v}
+            </p>
+            <p className="text-[11px] text-slate-400">{k}</p>
+          </div>
+        ))}
+      </div>
+      {loading ? (
+        <Spinner label="Loading flats…" />
+      ) : flats.length === 0 ? (
+        <p className="rounded-xl bg-navy-900/70 p-3 text-sm text-slate-400">
+          No units on this level{floor.level < 0 ? ' (parking).' : '.'}
+        </p>
+      ) : (
+        <ul className="space-y-1.5">
+          {flats.map((f) => (
+            <li key={f.id}>
+              <button
+                onClick={() => onSelectFlat(f)}
+                className="flex w-full items-center justify-between rounded-xl border border-line/25 bg-navy-900/60 px-3 py-2 text-left text-sm transition hover:border-gold"
+              >
+                <span>
+                  <span
+                    className="mr-2 inline-block h-2.5 w-2.5 rounded-full"
+                    style={{ background: STATUS_COLORS[f.status] }}
+                    aria-hidden
+                  />
+                  <strong className="text-white">{f.flat_number}</strong>{' '}
+                  <span className="text-slate-400">· {unitTypeLabel(f)}</span>
+                </span>
+                <span className="text-gold">{formatPrice(f.price_inr)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-slate-400">
+        {view === 'tower' && hasModel
+          ? 'Click a unit on the opened floor, or pick one from the list.'
+          : 'Click a flat on the plan or in the list to see its details, EMI and enquiry options.'}
+      </p>
+      <div className="flex gap-2">
+        {view !== '2d' && (
+          <button className="btn-ghost flex-1" onClick={() => onOpen('2d')}>
+            <Layers size={15} aria-hidden /> 2D plan
+          </button>
+        )}
+        {view !== '3d' && (
+          <button className="btn-ghost flex-1" onClick={() => onOpen('3d')}>
+            <Box size={15} aria-hidden /> 3D plan
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 const TABS = [
   { id: 'tower', label: '3D Tower', icon: Building2 },
@@ -31,21 +115,36 @@ export default function BuildingView() {
 
   const setQuery = (patch) => {
     const next = new URLSearchParams(params);
-    Object.entries(patch).forEach(([k, v]) => (v == null ? next.delete(k) : next.set(k, String(v))));
+    Object.entries(patch).forEach(([k, v]) =>
+      v == null ? next.delete(k) : next.set(k, String(v))
+    );
     setParams(next, { replace: true });
   };
 
   // ?flat=ID (e.g. from shortlist) → jump to that flat's floor
   useEffect(() => {
     if (flatParam && !floorParam) {
-      api.get(`/flats/${flatParam}`).then((r) => setQuery({ floor: r.data.data.floor_id, view: '2d' })).catch(() => {});
+      api
+        .get(`/flats/${flatParam}`)
+        .then((r) => setQuery({ floor: r.data.data.floor_id, view: '2d' }))
+        .catch(() => {});
     }
   }, [flatParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const selectedFloor = useMemo(() => {
-    if (!b) return null;
-    return b.floors.find((f) => f.id === floorParam) || [...b.floors].sort((x, y) => x.level - y.level)[Math.min(1, b.floors.length - 1)];
-  }, [b, floorParam]);
+  // No hidden default: the selected floor is exactly the one in the URL (issue: "Floor 1 preselected but panel says pick a floor").
+  const selectedFloor = useMemo(
+    () => (b ? b.floors.find((f) => f.id === floorParam) || null : null),
+    [b, floorParam]
+  );
+  const hasModel = !!(b?.model_path && b?.model_meta);
+
+  // Plan views need a floor: pick the lowest floor that has units and put it in the URL, so the UI and URL agree.
+  useEffect(() => {
+    if (!b || selectedFloor || view === 'tower' || flatParam) return;
+    const first =
+      [...b.floors].sort((x, y) => x.level - y.level).find((f) => f.total > 0) || b.floors[0];
+    if (first) setQuery({ floor: first.id });
+  }, [b, selectedFloor, view, flatParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const floor = useFetch(selectedFloor ? `/floors/${selectedFloor.id}` : null);
   const floorData = floor.data?.data;
@@ -66,15 +165,61 @@ export default function BuildingView() {
       </div>
     );
 
-  const onSelectFloor = (f) => setQuery({ floor: f.id, flat: null, view: view === 'tower' ? '2d' : view });
+  // Model buildings (Blender GLB) open the floor in place on the 3D tower; extruded towers jump to the 2D plan.
+  const onSelectFloor = (f) =>
+    setQuery({ floor: f.id, flat: null, view: view === 'tower' && !hasModel ? '2d' : view });
   const onSelectFlat = (f) => setQuery({ flat: f.id });
+  const onUnmapped = (id) =>
+    toast(`This unit (${id}) is not linked to a flat record yet.`, {
+      icon: '⚠️',
+      id: `unmapped-${id}`,
+    });
+  const modelProps = hasModel && {
+    url: b.model_path,
+    meta: b.model_meta,
+    floors: b.floors,
+    selectedFloor,
+    onSelectFloor,
+    planSvg: svg.status === 'ready' ? svg.svg : null,
+    flats,
+    selectedSvgId: selectedFlat?.svg_element_id,
+    onSelectFlat,
+    onUnmapped,
+  };
 
   const planArea = () => {
     if (floor.loading || svg.status === 'loading') return <Spinner label="Loading floor plan…" />;
     if (floor.error) return <LayoutFallback message="Floor not found" detail={floor.error} />;
     if (svg.status === 'missing' || svg.status === 'error') return <LayoutFallback />;
-    if (view === '3d') return <FloorPlan3D svgText={svg.svg} flats={flats} selectedSvgId={selectedFlat?.svg_element_id} onSelectFlat={onSelectFlat} />;
-    return <SvgFloorViewer svg={svg.svg} flats={flats} filter={filter} selectedSvgId={selectedFlat?.svg_element_id} onSelectFlat={onSelectFlat} />;
+    if (view === '3d' && hasModel) {
+      if (selectedFloor?.level < 0)
+        return (
+          <LayoutFallback
+            message="Parking level"
+            detail="The basement is parking only. Pick a floor with flats to see it in 3D."
+          />
+        );
+      return <ModelTower3D {...modelProps} isolate className="h-[560px]" />;
+    }
+    if (view === '3d')
+      return (
+        <FloorPlan3D
+          svgText={svg.svg}
+          flats={flats}
+          selectedSvgId={selectedFlat?.svg_element_id}
+          onSelectFlat={onSelectFlat}
+        />
+      );
+    return (
+      <SvgFloorViewer
+        svg={svg.svg}
+        flats={flats}
+        filter={filter}
+        selectedSvgId={selectedFlat?.svg_element_id}
+        onSelectFlat={onSelectFlat}
+        onUnmapped={onUnmapped}
+      />
+    );
   };
 
   return (
@@ -93,7 +238,11 @@ export default function BuildingView() {
         <h1 className="text-3xl sm:text-4xl">
           {b.society_name} <span className="text-gold">· {b.name}</span>
         </h1>
-        <div className="flex rounded-xl border border-line/30 bg-navy-800 p-1" role="tablist" aria-label="View mode">
+        <div
+          className="flex rounded-xl border border-line/30 bg-navy-800 p-1"
+          role="tablist"
+          aria-label="View mode"
+        >
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -110,16 +259,53 @@ export default function BuildingView() {
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[210px_minmax(0,1fr)_380px]">
         <aside className="order-2 lg:order-1">
-          <h2 className="mb-2 font-sans text-xs font-semibold uppercase tracking-wider text-slate-400">Floors</h2>
-          <FloorSelector floors={b.floors} selectedId={selectedFloor?.id} onSelect={onSelectFloor} />
+          <h2 className="mb-2 font-sans text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Floors
+          </h2>
+          <FloorSelector
+            floors={b.floors}
+            selectedId={selectedFloor?.id}
+            onSelect={onSelectFloor}
+          />
         </aside>
 
         <section className="order-1 min-w-0 lg:order-2" aria-label="Viewer">
           {view === 'tower' ? (
-            <div className="card p-2">
-              <BuildingTower3D floors={b.floors} footprint={b.footprint_geojson} selectedFloorId={selectedFloor?.id} onSelectFloor={onSelectFloor} className="h-[480px] sm:h-[600px]" />
+            <div className="card relative p-2">
+              {hasModel ? (
+                <ModelTower3D {...modelProps} className="h-[480px] sm:h-[600px]" />
+              ) : (
+                <BuildingTower3D
+                  floors={b.floors}
+                  footprint={b.footprint_geojson}
+                  selectedFloorId={selectedFloor?.id}
+                  onSelectFloor={onSelectFloor}
+                  className="h-[480px] sm:h-[600px]"
+                />
+              )}
+              {hasModel && selectedFloor && (
+                <button
+                  className="btn-ghost absolute right-4 top-4 bg-navy-900/85"
+                  onClick={() => setQuery({ floor: null, flat: null })}
+                >
+                  <X size={15} aria-hidden /> Close {selectedFloor.label}
+                </button>
+              )}
               <p className="px-3 py-2 text-sm text-slate-400">
-                Hover a floor to see availability · <span className="text-gold">click a floor to open its plan</span>
+                {hasModel ? (
+                  <>
+                    Tap or hover a floor to see availability ·{' '}
+                    <span className="text-gold">
+                      click it: the floor slides out and its flats pop up in 3D
+                    </span>{' '}
+                    · click a flat for details
+                  </>
+                ) : (
+                  <>
+                    Tap or hover a floor to see availability ·{' '}
+                    <span className="text-gold">click a floor to open its plan</span>
+                  </>
+                )}
               </p>
             </div>
           ) : (
@@ -137,10 +323,21 @@ export default function BuildingView() {
           <div className="card sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto p-5">
             {selectedFlat ? (
               <FlatDetailPanel flatId={selectedFlat.id} onClose={() => setQuery({ flat: null })} />
+            ) : selectedFloor ? (
+              <FloorSummary
+                floor={selectedFloor}
+                flats={flats}
+                loading={floor.loading}
+                onSelectFlat={onSelectFlat}
+                onOpen={(v) => setQuery({ view: v })}
+                onClear={() => setQuery({ floor: null, flat: null, view: 'tower' })}
+                hasModel={hasModel}
+                view={view}
+              />
             ) : (
               <div className="py-10 text-center text-sm text-slate-400">
                 <Layers className="mx-auto mb-3 text-line" aria-hidden />
-                {view === 'tower' ? 'Pick a floor on the tower to see its flats.' : 'Click a flat on the plan to see its details, EMI and enquiry options.'}
+                Pick a floor on the tower or in the list to see its flats.
               </div>
             )}
           </div>

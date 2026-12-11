@@ -14,7 +14,12 @@ export default function useFetch(url, params) {
         setState({ data: res.data, loading: false, error: null, status: res.status });
       } catch (e) {
         if (e.name === 'CanceledError') return;
-        setState({ data: null, loading: false, error: errorMessage(e), status: e.response?.status || null });
+        setState({
+          data: null,
+          loading: false,
+          error: errorMessage(e),
+          status: e.response?.status || null,
+        });
       }
     },
     [url, key]

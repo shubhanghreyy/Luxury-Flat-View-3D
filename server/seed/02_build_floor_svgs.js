@@ -11,7 +11,17 @@ const fs = require('fs');
 const path = require('path');
 const { DOMParser } = require('@xmldom/xmldom');
 const xpath = require('xpath');
-const { DATA_DIR, UPLOADS_DIR, SOCIETIES, BUILDINGS, FLOOR_LEVELS, FLATS_PER_FLOOR, DEMO_UNMAPPED, flatNumber } = require('./config');
+const { buildJkAssets } = require('./jk/build');
+const {
+  DATA_DIR,
+  UPLOADS_DIR,
+  SOCIETIES,
+  BUILDINGS,
+  FLOOR_LEVELS,
+  FLATS_PER_FLOOR,
+  DEMO_UNMAPPED,
+  flatNumber,
+} = require('./config');
 
 const W = 1200;
 const H = 780;
@@ -21,11 +31,19 @@ const SLOT_H = (H - 2 * M - CORRIDOR_H) / 2; // 325
 const GAP = 10;
 const SLOT_W = (W - 2 * M - 2 * GAP) / 3;
 
-const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+const esc = (s) =>
+  String(s).replace(
+    /[<>&"]/g,
+    (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]
+  );
 
 // ------------------------------------------------------------ unit extraction
 function parsePoints(str) {
-  const nums = String(str).trim().split(/[\s,]+/).map(Number).filter((n) => !Number.isNaN(n));
+  const nums = String(str)
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number)
+    .filter((n) => !Number.isNaN(n));
   const pts = [];
   for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
   return pts;
@@ -34,13 +52,17 @@ function parsePoints(str) {
 function loadCubicasaUnit(file) {
   const text = fs.readFileSync(file, 'utf8');
   const doc = new DOMParser({ onError: () => {} }).parseFromString(text, 'image/svg+xml');
-  const plan = xpath.select("(//*[local-name()='g'][contains(@class,'Floorplan')])[1]", doc)[0] || doc.documentElement;
+  const plan =
+    xpath.select("(//*[local-name()='g'][contains(@class,'Floorplan')])[1]", doc)[0] ||
+    doc.documentElement;
   const rooms = [];
   const walls = [];
   const pick = (cls) =>
     xpath.select(`.//*[local-name()='g'][starts-with(@class,'${cls}')]`, plan).map((g) => {
       const poly = xpath.select("./*[local-name()='polygon']", g)[0];
-      return poly ? { cls: g.getAttribute('class'), pts: parsePoints(poly.getAttribute('points')) } : null;
+      return poly
+        ? { cls: g.getAttribute('class'), pts: parsePoints(poly.getAttribute('points')) }
+        : null;
     });
   for (const r of pick('Space ')) if (r && r.pts.length >= 3) rooms.push(r);
   for (const w of pick('Wall')) if (w && w.pts.length >= 3) walls.push(w);
@@ -48,9 +70,20 @@ function loadCubicasaUnit(file) {
   if (!all.length) return null;
   const xs = all.map((p) => p[0]);
   const ys = all.map((p) => p[1]);
-  const bbox = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  const bbox = {
+    x: Math.min(...xs),
+    y: Math.min(...ys),
+    w: Math.max(...xs) - Math.min(...xs),
+    h: Math.max(...ys) - Math.min(...ys),
+  };
   const bedrooms = rooms.filter((r) => /\bBedroom\b/.test(r.cls)).length;
-  return { id: `cubicasa:${path.basename(file, '.svg')}`, rooms, walls, bbox, bedrooms: Math.min(4, Math.max(1, bedrooms)) };
+  return {
+    id: `cubicasa:${path.basename(file, '.svg')}`,
+    rooms,
+    walls,
+    bbox,
+    bedrooms: Math.min(4, Math.max(1, bedrooms)),
+  };
 }
 
 /** Offline fallback: CubiCasa-style procedural unit (only used if no CubiCasa files exist). */
@@ -58,29 +91,94 @@ function fallbackUnit(i) {
   const bedrooms = 1 + (i % 4);
   const w = 600 + bedrooms * 120;
   const h = 480;
-  const rooms = [{ cls: 'Space LivingRoom', pts: [[0, 0], [w * 0.45, 0], [w * 0.45, h * 0.6], [0, h * 0.6]] },
-    { cls: 'Space Kitchen', pts: [[0, h * 0.6], [w * 0.25, h * 0.6], [w * 0.25, h], [0, h]] },
-    { cls: 'Space Bath', pts: [[w * 0.25, h * 0.6], [w * 0.45, h * 0.6], [w * 0.45, h], [w * 0.25, h]] }];
+  const rooms = [
+    {
+      cls: 'Space LivingRoom',
+      pts: [
+        [0, 0],
+        [w * 0.45, 0],
+        [w * 0.45, h * 0.6],
+        [0, h * 0.6],
+      ],
+    },
+    {
+      cls: 'Space Kitchen',
+      pts: [
+        [0, h * 0.6],
+        [w * 0.25, h * 0.6],
+        [w * 0.25, h],
+        [0, h],
+      ],
+    },
+    {
+      cls: 'Space Bath',
+      pts: [
+        [w * 0.25, h * 0.6],
+        [w * 0.45, h * 0.6],
+        [w * 0.45, h],
+        [w * 0.25, h],
+      ],
+    },
+  ];
   const bw = (w * 0.55) / bedrooms;
   for (let b = 0; b < bedrooms; b++) {
     const x0 = w * 0.45 + b * bw;
-    rooms.push({ cls: 'Space Bedroom', pts: [[x0, 0], [x0 + bw, 0], [x0 + bw, h], [x0, h]] });
+    rooms.push({
+      cls: 'Space Bedroom',
+      pts: [
+        [x0, 0],
+        [x0 + bw, 0],
+        [x0 + bw, h],
+        [x0, h],
+      ],
+    });
   }
   const t = 8;
-  const walls = [[[0, 0], [w, 0], [w, t], [0, t]], [[0, h - t], [w, h - t], [w, h], [0, h]], [[0, 0], [t, 0], [t, h], [0, h]], [[w - t, 0], [w, 0], [w, h], [w - t, h]]]
-    .map((pts) => ({ cls: 'Wall External', pts }));
+  const walls = [
+    [
+      [0, 0],
+      [w, 0],
+      [w, t],
+      [0, t],
+    ],
+    [
+      [0, h - t],
+      [w, h - t],
+      [w, h],
+      [0, h],
+    ],
+    [
+      [0, 0],
+      [t, 0],
+      [t, h],
+      [0, h],
+    ],
+    [
+      [w - t, 0],
+      [w, 0],
+      [w, h],
+      [w - t, h],
+    ],
+  ].map((pts) => ({ cls: 'Wall External', pts }));
   return { id: `generated:unit-${i}`, rooms, walls, bbox: { x: 0, y: 0, w, h }, bedrooms };
 }
 
 function loadUnits() {
   const dir = path.join(DATA_DIR, 'cubicasa');
-  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.svg')).sort() : [];
+  const files = fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter((f) => f.endsWith('.svg'))
+        .sort()
+    : [];
   const units = files.map((f) => loadCubicasaUnit(path.join(dir, f))).filter(Boolean);
   if (units.length) {
     console.log(`• Using ${units.length} CubiCasa5K units`);
     return units;
   }
-  console.log('! No CubiCasa5K units found — using generated fallback units (run 01_download_datasets.js)');
+  console.log(
+    '! No CubiCasa5K units found — using generated fallback units (run 01_download_datasets.js)'
+  );
   return Array.from({ length: 12 }, (_, i) => fallbackUnit(i));
 }
 
@@ -104,9 +202,14 @@ function renderUnit(unit, slot) {
   const ucy = unit.bbox.y + unit.bbox.h / 2;
   const transform = `translate(${fmt(cx)} ${fmt(cy)}) scale(${k.toFixed(5)})${rotate ? ' rotate(90)' : ''} translate(${fmt(-ucx)} ${fmt(-ucy)})`;
   const rooms = unit.rooms
-    .map((r) => `<polygon class="${esc(r.cls)}" points="${ptsAttr(r.pts)}" fill-opacity="${/Bath|Closet|Undefined|Outdoor|Draught|Entry/.test(r.cls) ? 0.32 : 0.62}" stroke="#0b1626" stroke-width="1" vector-effect="non-scaling-stroke"/>`)
+    .map(
+      (r) =>
+        `<polygon class="${esc(r.cls)}" points="${ptsAttr(r.pts)}" fill-opacity="${/Bath|Closet|Undefined|Outdoor|Draught|Entry/.test(r.cls) ? 0.32 : 0.62}" stroke="#0b1626" stroke-width="1" vector-effect="non-scaling-stroke"/>`
+    )
     .join('');
-  const walls = unit.walls.map((w) => `<polygon class="${esc(w.cls)}" points="${ptsAttr(w.pts)}" fill="#16202e"/>`).join('');
+  const walls = unit.walls
+    .map((w) => `<polygon class="${esc(w.cls)}" points="${ptsAttr(w.pts)}" fill="#16202e"/>`)
+    .join('');
   return `<g class="unit" data-source="${esc(unit.id)}" transform="${transform}">${rooms}${walls}</g>`;
 }
 
@@ -130,7 +233,8 @@ function renderCore() {
     `<text x="${x}" y="${yy}" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="${size}" font-weight="600" fill="${fill}" letter-spacing="1">${t}</text>`;
   const stair = (x) => {
     let steps = '';
-    for (let i = 1; i < 8; i++) steps += `<line x1="${x + i * 10}" y1="${y + 10}" x2="${x + i * 10}" y2="${y + CORRIDOR_H - 10}" stroke="#5b8cc4" stroke-opacity="0.6"/>`;
+    for (let i = 1; i < 8; i++)
+      steps += `<line x1="${x + i * 10}" y1="${y + 10}" x2="${x + i * 10}" y2="${y + CORRIDOR_H - 10}" stroke="#5b8cc4" stroke-opacity="0.6"/>`;
     return `<g class="core stair"><rect x="${x}" y="${y + 10}" width="80" height="${CORRIDOR_H - 20}" fill="#1e3048" stroke="#5b8cc4"/>${steps}${text(x + 40, y + CORRIDOR_H / 2 + 4, 'STAIRS', 10, '#ffffff')}</g>`;
   };
   const lift = (x) =>
@@ -139,7 +243,10 @@ function renderCore() {
   return (
     `<g class="corridor"><rect x="${M}" y="${y}" width="${W - 2 * M}" height="${CORRIDOR_H}" fill="#24364f"/>` +
     `${text(cx - 230, y + CORRIDOR_H / 2 + 4, 'CORRIDOR')}${text(cx + 230, y + CORRIDOR_H / 2 + 4, 'CORRIDOR')}</g>` +
-    stair(M + 10) + stair(W - M - 90) + lift(cx - 70) + lift(cx + 8)
+    stair(M + 10) +
+    stair(W - M - 90) +
+    lift(cx - 70) +
+    lift(cx + 8)
   );
 }
 
@@ -147,14 +254,22 @@ function slots() {
   const out = [];
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 3; col++) {
-      out.push({ x: M + col * (SLOT_W + GAP), y: row === 0 ? M : M + SLOT_H + CORRIDOR_H, w: SLOT_W, h: SLOT_H, top: row === 0 });
+      out.push({
+        x: M + col * (SLOT_W + GAP),
+        y: row === 0 ? M : M + SLOT_H + CORRIDOR_H,
+        w: SLOT_W,
+        h: SLOT_H,
+        top: row === 0,
+      });
     }
   }
   return out;
 }
 
 function buildFloorSvg({ title, flats }) {
-  const body = flats.map((f, i) => renderFlat({ ...f, slot: slots()[i], top: slots()[i].top })).join('\n');
+  const body = flats
+    .map((f, i) => renderFlat({ ...f, slot: slots()[i], top: slots()[i].top }))
+    .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="floor-plate">
 <title>${esc(title)}</title>
@@ -172,7 +287,8 @@ ${body}
   const units = loadUnits();
   const outDir = path.join(UPLOADS_DIR, 'svg');
   fs.mkdirSync(outDir, { recursive: true });
-  for (const f of fs.readdirSync(outDir)) if (f.endsWith('.svg')) fs.unlinkSync(path.join(outDir, f));
+  for (const f of fs.readdirSync(outDir))
+    if (f.endsWith('.svg')) fs.unlinkSync(path.join(outDir, f));
 
   const manifest = [];
   let count = 0;
@@ -185,7 +301,11 @@ ${body}
           const label = flatNumber(b.prefix, level, slot);
           let svgId = `flat-${label}`;
           const dbId = svgId;
-          const isDemo = s.slug === DEMO_UNMAPPED.society && b.slug === DEMO_UNMAPPED.building && level === DEMO_UNMAPPED.level && dbId === DEMO_UNMAPPED.dbId;
+          const isDemo =
+            s.slug === DEMO_UNMAPPED.society &&
+            b.slug === DEMO_UNMAPPED.building &&
+            level === DEMO_UNMAPPED.level &&
+            dbId === DEMO_UNMAPPED.dbId;
           if (isDemo) svgId = DEMO_UNMAPPED.svgId; // deliberate mismatch for the admin "unmapped" demo
           flats.push({ svgId, dbId, label, bhk: unit.bedrooms, unit });
         }
@@ -197,7 +317,13 @@ ${body}
           building: b.slug,
           level,
           svg_path: `/uploads/svg/${file}`,
-          flats: flats.map((f) => ({ flat_number: f.label, svg_element_id: f.dbId, svg_id_in_file: f.svgId, bhk: f.bhk, unit: f.unit.id })),
+          flats: flats.map((f) => ({
+            flat_number: f.label,
+            svg_element_id: f.dbId,
+            svg_id_in_file: f.svgId,
+            bhk: f.bhk,
+            unit: f.unit.id,
+          })),
         });
         count++;
       });
@@ -208,14 +334,29 @@ ${body}
   // Demo files for the admin upload walkthrough
   const demoDir = path.join(__dirname, 'demo');
   fs.mkdirSync(demoDir, { recursive: true });
-  const demoSrc = manifest.find((m) => m.society === DEMO_UNMAPPED.society && m.building === DEMO_UNMAPPED.building && m.level === DEMO_UNMAPPED.level);
-  fs.copyFileSync(path.join(UPLOADS_DIR, demoSrc.svg_path.replace('/uploads/', '')), path.join(demoDir, 'aurelia-tower-a-floor1-missing-id.svg'));
-  const png1x1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const demoSrc = manifest.find(
+    (m) =>
+      m.society === DEMO_UNMAPPED.society &&
+      m.building === DEMO_UNMAPPED.building &&
+      m.level === DEMO_UNMAPPED.level
+  );
+  fs.copyFileSync(
+    path.join(UPLOADS_DIR, demoSrc.svg_path.replace('/uploads/', '')),
+    path.join(demoDir, 'aurelia-tower-a-floor1-missing-id.svg')
+  );
+  const png1x1 = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+  );
   fs.writeFileSync(path.join(demoDir, 'photo-renamed.svg'), png1x1);
   fs.writeFileSync(path.join(demoDir, 'photo.png'), png1x1);
   fs.writeFileSync(
     path.join(demoDir, 'malicious.svg'),
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><script>alert('xss')</script><g id="flat-A101" class="flat" onclick="alert(1)"><rect width="50" height="50"/></g><a href="javascript:alert(2)"><text y="80">x</text></a></svg>\n`
   );
-  console.log(`✔ Built ${count} floor-plate SVGs in server/uploads/svg (+ demo files in server/seed/demo)\nStep 2 done.\n`);
+  console.log(
+    `✔ Built ${count} floor-plate SVGs in server/uploads/svg (+ demo files in server/seed/demo)`
+  );
+  buildJkAssets();
+  console.log('Step 2 done.\n');
 })();

@@ -3,33 +3,100 @@
 @tailwind utilities;
 
 @layer base {
-  html { color-scheme: dark; }
-  body { @apply bg-navy-900 text-slate-200 font-sans antialiased; }
-  h1, h2, h3 { @apply font-display text-white; }
-  :focus-visible { @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-navy-900; }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-navy-900 text-slate-200 font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-white;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-gold ring-offset-2 ring-offset-navy-900;
+  }
 }
 
 @layer components {
-  .card { @apply bg-navy-700/70 border border-line/40 rounded-2xl; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed; }
-  .btn-gold { @apply btn bg-gold text-navy-900 hover:bg-gold-light; }
-  .btn-ghost { @apply btn border border-line/50 text-slate-200 hover:bg-navy-600; }
-  .btn-danger { @apply btn bg-red-500/90 text-white hover:bg-red-500; }
-  .input { @apply w-full rounded-xl bg-navy-800 border border-line/40 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-gold focus:outline-none; }
-  .label { @apply block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1; }
-  .chip { @apply inline-flex items-center gap-1 rounded-full border border-line/40 bg-navy-800 px-3 py-1 text-xs; }
-  .chip-active { @apply border-gold bg-gold/15 text-gold; }
+  .card {
+    @apply bg-navy-700/70 border border-line/40 rounded-2xl;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-gold {
+    @apply btn bg-gold text-navy-900 hover:bg-gold-light;
+  }
+  .btn-ghost {
+    @apply btn border border-line/50 text-slate-200 hover:bg-navy-600;
+  }
+  .btn-danger {
+    @apply btn bg-red-500/90 text-white hover:bg-red-500;
+  }
+  .input {
+    @apply w-full rounded-xl bg-navy-800 border border-line/40 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-gold focus:outline-none;
+  }
+  .label {
+    @apply block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line/40 bg-navy-800 px-3 py-1 text-xs;
+  }
+  .chip-active {
+    @apply border-gold bg-gold/15 text-gold;
+  }
 }
 
 /* ---- SVG floor viewer ---- */
-.floor-svg svg { width: 100%; height: 100%; }
-.floor-svg .flat { cursor: pointer; transition: opacity 0.2s, filter 0.2s; }
-.floor-svg .flat .flat-bg { transition: stroke 0.15s, stroke-width 0.15s; }
+.floor-svg svg {
+  width: 100%;
+  height: 100%;
+}
+.floor-svg .flat {
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    filter 0.2s;
+}
+.floor-svg .flat .flat-bg {
+  transition:
+    stroke 0.15s,
+    stroke-width 0.15s;
+}
 .floor-svg .flat:hover .flat-bg,
 .floor-svg .flat:focus .flat-bg,
-.floor-svg .flat.is-selected .flat-bg { stroke: #d9a441; stroke-width: 4; }
-.floor-svg .flat:focus { outline: none; }
-.floor-svg .flat.is-dimmed { opacity: 0.18; }
-.floor-svg .flat.is-unmapped .flat-bg { stroke: #ef4444; stroke-width: 4; stroke-dasharray: 10 6; }
-.floor-svg .flat.status-sold .flat-bg { fill: url(#sold-hatch); fill-opacity: 1; }
-.leaflet-container { background: #12223a; border-radius: 1rem; }
+.floor-svg .flat.is-selected .flat-bg {
+  stroke: #d9a441;
+  stroke-width: 4;
+}
+.floor-svg .flat:focus {
+  outline: none;
+}
+.floor-svg .flat.is-dimmed {
+  opacity: 0.18;
+}
+.floor-svg .flat.no-record {
+  cursor: help;
+}
+.floor-svg .flat:hover polygon.flat-bg,
+.floor-svg .flat.is-selected polygon.flat-bg {
+  fill-opacity: 0.55;
+}
+.floor-svg .flat.status-sold polygon.flat-bg {
+  fill-opacity: 0.6;
+}
+.floor-svg .flat.is-unmapped .flat-bg {
+  stroke: #ef4444;
+  stroke-width: 4;
+  stroke-dasharray: 10 6;
+}
+.floor-svg .flat.status-sold .flat-bg {
+  fill: url(#sold-hatch);
+  fill-opacity: 1;
+}
+.leaflet-container {
+  background: #12223a;
+  border-radius: 1rem;
+}

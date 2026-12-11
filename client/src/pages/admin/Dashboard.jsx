@@ -6,13 +6,30 @@ function EnquiryChart({ rows }) {
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(Date.now() - (13 - i) * 86400000);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return { key, label: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }), count: rows.find((r) => r.day === key)?.count || 0 };
+    return {
+      key,
+      label: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      count: rows.find((r) => r.day === key)?.count || 0,
+    };
   });
   const max = Math.max(1, ...days.map((d) => d.count));
   return (
-    <svg viewBox="0 0 560 200" className="w-full" role="img" aria-label="Enquiries in the last 14 days">
+    <svg
+      viewBox="0 0 560 200"
+      className="w-full"
+      role="img"
+      aria-label="Enquiries in the last 14 days"
+    >
       {[0, 0.5, 1].map((t) => (
-        <line key={t} x1="30" x2="555" y1={170 - t * 150} y2={170 - t * 150} stroke="#5b8cc4" strokeOpacity="0.15" />
+        <line
+          key={t}
+          x1="30"
+          x2="555"
+          y1={170 - t * 150}
+          y2={170 - t * 150}
+          stroke="#5b8cc4"
+          strokeOpacity="0.15"
+        />
       ))}
       <text x="24" y="24" fontSize="10" fill="#94a3b8" textAnchor="end">
         {max}
@@ -57,9 +74,20 @@ function StatusPie({ rows }) {
   });
   return (
     <div className="flex items-center gap-6">
-      <svg viewBox="0 0 160 160" className="h-40 w-40" role="img" aria-label="Flat status distribution">
+      <svg
+        viewBox="0 0 160 160"
+        className="h-40 w-40"
+        role="img"
+        aria-label="Flat status distribution"
+      >
         {arcs.map((a) => (
-          <path key={a.status} d={a.d} fill={STATUS_COLORS[a.status]} stroke="#0b1626" strokeWidth="2">
+          <path
+            key={a.status}
+            d={a.d}
+            fill={STATUS_COLORS[a.status]}
+            stroke="#0b1626"
+            strokeWidth="2"
+          >
             <title>{`${a.status}: ${a.count}`}</title>
           </path>
         ))}
@@ -71,7 +99,11 @@ function StatusPie({ rows }) {
       <ul className="space-y-2 text-sm">
         {rows.map((r) => (
           <li key={r.status} className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-sm" style={{ background: STATUS_COLORS[r.status] }} aria-hidden />
+            <span
+              className="h-3 w-3 rounded-sm"
+              style={{ background: STATUS_COLORS[r.status] }}
+              aria-hidden
+            />
             {r.status}: <b>{r.count}</b> ({Math.round((r.count / total) * 100)}%)
           </li>
         ))}

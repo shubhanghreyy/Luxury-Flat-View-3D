@@ -18,7 +18,11 @@ const BINARY_SIGNATURES = [
 ];
 
 function invalid() {
-  return new AppError(400, 'INVALID_SVG', 'Non-SVG uploads rejected: file content is not a valid SVG document');
+  return new AppError(
+    400,
+    'INVALID_SVG',
+    'Non-SVG uploads rejected: file content is not a valid SVG document'
+  );
 }
 
 function parseSvg(input) {
@@ -46,6 +50,15 @@ function parseSvg(input) {
   return doc;
 }
 
+/** <image href="/uploads/..."> (a plan drawing served by this API) is allowed; anything else external is stripped. */
+function isSameOriginImage(el, value) {
+  return (
+    el.localName === 'image' &&
+    /^\/uploads\/[\w./-]+\.(png|jpe?g|webp)$/i.test(value) &&
+    !value.includes('..')
+  );
+}
+
 /** Returns sanitised SVG text + list of removed things. */
 function sanitiseSvg(input) {
   const doc = parseSvg(input);
@@ -63,11 +76,17 @@ function sanitiseSvg(input) {
     const attrs = Array.from(el.attributes || []);
     for (const a of attrs) {
       const name = a.name.toLowerCase();
-      const value = String(a.value || '').trim().toLowerCase();
+      const value = String(a.value || '')
+        .trim()
+        .toLowerCase();
       if (name.startsWith('on')) {
         el.removeAttribute(a.name);
         removed.push(`@${a.name}`);
-      } else if ((name === 'href' || name === 'xlink:href') && !value.startsWith('#')) {
+      } else if (
+        (name === 'href' || name === 'xlink:href') &&
+        !value.startsWith('#') &&
+        !isSameOriginImage(el, value)
+      ) {
         el.removeAttribute(a.name);
         removed.push(`@${a.name}`);
       } else if (value.includes('javascript:')) {

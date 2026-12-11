@@ -75,8 +75,20 @@ function Trees({ radius }) {
     t.forEach((p) => c.push(p));
     return { trunks: t, crowns: c };
   }, [radius]);
-  const trunkRef = useInstances(trunks, (p, m) => m.compose(new THREE.Vector3(p.x, 0.9 * p.s, p.z), new THREE.Quaternion(), new THREE.Vector3(p.s, p.s, p.s)));
-  const crownRef = useInstances(crowns, (p, m) => m.compose(new THREE.Vector3(p.x, 2.6 * p.s, p.z), new THREE.Quaternion(), new THREE.Vector3(p.s, p.s, p.s)));
+  const trunkRef = useInstances(trunks, (p, m) =>
+    m.compose(
+      new THREE.Vector3(p.x, 0.9 * p.s, p.z),
+      new THREE.Quaternion(),
+      new THREE.Vector3(p.s, p.s, p.s)
+    )
+  );
+  const crownRef = useInstances(crowns, (p, m) =>
+    m.compose(
+      new THREE.Vector3(p.x, 2.6 * p.s, p.z),
+      new THREE.Quaternion(),
+      new THREE.Vector3(p.s, p.s, p.s)
+    )
+  );
   return (
     <group>
       <instancedMesh ref={trunkRef} args={[null, null, trunks.length]} castShadow>

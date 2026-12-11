@@ -14,3 +14,5 @@ server/uploads/models/*
 !server/uploads/**/.gitkeep
 client/public/assets/hdri/
 client/public/assets/textures/
+server/uploads/jk-residency/
+__pycache__/

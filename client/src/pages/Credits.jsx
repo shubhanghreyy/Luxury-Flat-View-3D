@@ -17,10 +17,17 @@ const SOURCES = [
   },
   {
     name: 'Housing Prices in Metropolitan Areas of India (Kaggle)',
-    what: 'Price, area and BHK rows for Bengaluru, Mumbai and Hyderabad. A clearly-labelled fallback sample is used if the dataset is not downloaded.',
+    what: 'Price, area and BHK rows for the Bengaluru and Mumbai demo societies. A clearly-labelled fallback sample is used if the dataset is not downloaded.',
     license: 'See dataset page',
     by: 'Ruchi Bhatia (ruchi798)',
     url: 'https://www.kaggle.com/datasets/ruchi798/housing-prices-in-metropolitan-areas-of-india',
+  },
+  {
+    name: 'GenX Infracon — JK Residency brochure (24-04-2025)',
+    what: 'All JK Residency data: unit areas, room sizes, floor plans, specifications, amenities, RERA number and photos. The 3D model is generated in Blender (headless) from the brochure’s vector floor plans. Prices are indicative estimates, not from the brochure.',
+    license: '© GenX Infracon Pvt Ltd',
+    by: 'GenX Infracon Pvt Ltd, Patna',
+    url: 'https://www.blender.org',
   },
   {
     name: 'Poly Haven',
@@ -38,7 +45,7 @@ const SOURCES = [
   },
   {
     name: 'Open-source libraries',
-    what: 'React, Three.js, react-three-fiber, drei, svg-pan-zoom, Leaflet, Tailwind CSS, Express, MySQL.',
+    what: 'Blender (GPL), React, Three.js, react-three-fiber, drei, svg-pan-zoom, Leaflet, Tailwind CSS, Express, MySQL.',
     license: 'MIT / BSD / GPL (MySQL server)',
     by: 'Respective authors',
     url: 'https://github.com',
@@ -50,7 +57,8 @@ export default function Credits() {
     <div className="mx-auto max-w-4xl px-4 py-10">
       <h1 className="text-4xl">Data &amp; Asset Credits</h1>
       <p className="mt-2 text-slate-400">
-        Built for academic, non-commercial use. Every dataset is loaded by the seed scripts and recorded in <code>server/seed/data/LICENSES.md</code>.
+        Built for academic, non-commercial use. Every dataset is loaded by the seed scripts and
+        recorded in <code>server/seed/data/LICENSES.md</code>.
       </p>
       <ul className="mt-8 space-y-4">
         {SOURCES.map((s) => (
@@ -61,7 +69,12 @@ export default function Credits() {
             </div>
             <p className="mt-2 text-sm text-slate-300">{s.what}</p>
             <p className="mt-2 text-xs text-slate-400">{s.by}</p>
-            <a href={s.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm text-gold hover:underline">
+            <a
+              href={s.url}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-sm text-gold hover:underline"
+            >
               Source <ExternalLink size={12} aria-hidden />
             </a>
           </li>

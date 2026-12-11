@@ -17,7 +17,10 @@ export default function AdminLayout() {
   const { user, setUser, logout } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
-    api.get('/auth/me').then((r) => setUser(r.data.user)).catch(() => {});
+    api
+      .get('/auth/me')
+      .then((r) => setUser(r.data.user))
+      .catch(() => {});
   }, [setUser]);
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
@@ -30,7 +33,14 @@ export default function AdminLayout() {
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col" aria-label="Admin">
           {LINKS.map(([to, label, Icon, end]) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-gold/15 text-gold' : 'text-slate-300 hover:bg-navy-800'}`}>
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-gold/15 text-gold' : 'text-slate-300 hover:bg-navy-800'}`
+              }
+            >
               <Icon size={16} aria-hidden /> {label}
             </NavLink>
           ))}

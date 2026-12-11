@@ -16,7 +16,9 @@ const WALL_H = 55; // svg units (scaled by S)
  */
 export function buildPlanMeshes(svgText) {
   const data = new SVGLoader().parse(svgText);
-  const viewBox = (data.xml?.getAttribute?.('viewBox') || '0 0 1200 780').split(/[\s,]+/).map(Number);
+  const viewBox = (data.xml?.getAttribute?.('viewBox') || '0 0 1200 780')
+    .split(/[\s,]+/)
+    .map(Number);
   const items = [];
   for (const path of data.paths) {
     const node = path.userData?.node;
@@ -28,7 +30,8 @@ export function buildPlanMeshes(svgText) {
     if (/\bWall\b/.test(cls)) kind = 'wall';
     else if (/^Space\b/.test(cls)) kind = 'room';
     else if (cls.includes('flat-bg')) kind = 'base';
-    else if (node.closest?.('.corridor, .core')) kind = node.closest('.lift') ? 'lift' : node.closest('.stair') ? 'stair' : 'corridor';
+    else if (node.closest?.('.corridor, .core'))
+      kind = node.closest('.lift') ? 'lift' : node.closest('.stair') ? 'stair' : 'corridor';
     else if (cls.includes('plate')) kind = 'plate';
     if (!kind) continue;
     const shapes = SVGLoader.createShapes(path);
@@ -39,11 +42,30 @@ export function buildPlanMeshes(svgText) {
 }
 
 function PlanMesh({ item, color, hovered, selected, onHover, onClick }) {
-  const depth = { wall: WALL_H, room: 2, base: 1, corridor: 1, stair: 12, lift: WALL_H, plate: 0.5 }[item.kind];
+  const depth = {
+    wall: WALL_H,
+    room: 2,
+    base: 1,
+    corridor: 1,
+    stair: 12,
+    lift: WALL_H,
+    plate: 0.5,
+  }[item.kind];
   const z = { wall: 2, room: 1, base: 0.5, corridor: 0.5, stair: 1, lift: 1, plate: 0 }[item.kind];
-  const geo = useMemo(() => new THREE.ExtrudeGeometry(item.shapes, { depth, bevelEnabled: false, curveSegments: 4 }), [item, depth]);
+  const geo = useMemo(
+    () => new THREE.ExtrudeGeometry(item.shapes, { depth, bevelEnabled: false, curveSegments: 4 }),
+    [item, depth]
+  );
   const matColor =
-    item.kind === 'wall' ? '#e9e4da' : item.kind === 'room' || item.kind === 'base' ? color : item.kind === 'lift' ? '#d9a441' : item.kind === 'plate' ? '#13233a' : '#2b3f5c';
+    item.kind === 'wall'
+      ? '#e9e4da'
+      : item.kind === 'room' || item.kind === 'base'
+        ? color
+        : item.kind === 'lift'
+          ? '#d9a441'
+          : item.kind === 'plate'
+            ? '#13233a'
+            : '#2b3f5c';
   const glow = item.flatId && (hovered || selected);
   return (
     <mesh
@@ -68,7 +90,13 @@ function PlanMesh({ item, color, hovered, selected, onHover, onClick }) {
   );
 }
 
-export default function FloorPlan3D({ svgText, flats = [], selectedSvgId, onSelectFlat, className = 'h-[560px]' }) {
+export default function FloorPlan3D({
+  svgText,
+  flats = [],
+  selectedSvgId,
+  onSelectFlat,
+  className = 'h-[560px]',
+}) {
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState(null);
   const [hover, setHover] = useState(null);
@@ -88,17 +116,25 @@ export default function FloorPlan3D({ svgText, flats = [], selectedSvgId, onSele
     document.body.style.cursor = hover ? 'pointer' : '';
   }, [hover]);
 
-  if (error) return <div className="card p-6 text-sm text-red-300">Could not build 3D plan: {error}</div>;
+  if (error)
+    return <div className="card p-6 text-sm text-red-300">Could not build 3D plan: {error}</div>;
   if (!plan) return null;
   const hoveredFlat = hover && bySvgId.get(hover);
   const w = plan.width * S;
 
   return (
-    <div className={`relative w-full overflow-hidden rounded-2xl ${className}`} data-testid="plan-3d">
+    <div
+      className={`relative w-full overflow-hidden rounded-2xl ${className}`}
+      data-testid="plan-3d"
+    >
       <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, w * 0.75, w * 0.62], fov: 42 }}>
         <SceneEnv radius={w * 0.6} trees={false} ground={false} />
         {/* rotate SVG (x right, y down) into the ground plane; extrusions point up */}
-        <group rotation-x={Math.PI / 2} scale={[S, S, -S]} position={[(-plan.width * S) / 2, 0, (-plan.height * S) / 2]}>
+        <group
+          rotation-x={Math.PI / 2}
+          scale={[S, S, -S]}
+          position={[(-plan.width * S) / 2, 0, (-plan.height * S) / 2]}
+        >
           {plan.items.map((item, i) => {
             const flat = item.flatId ? bySvgId.get(item.flatId) : null;
             const color = flat ? STATUS_COLORS[flat.status] : item.flatId ? '#ef4444' : '#8fa3bf';
@@ -125,7 +161,13 @@ export default function FloorPlan3D({ svgText, flats = [], selectedSvgId, onSele
             </div>
           </Html>
         )}
-        <OrbitControls makeDefault enablePan minDistance={15} maxDistance={w * 1.6} maxPolarAngle={Math.PI / 2.15} />
+        <OrbitControls
+          makeDefault
+          enablePan
+          minDistance={15}
+          maxDistance={w * 1.6}
+          maxPolarAngle={Math.PI / 2.15}
+        />
       </Canvas>
       <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-0.5 text-[10px] text-slate-300">
         Drag to orbit · scroll to zoom · click a flat

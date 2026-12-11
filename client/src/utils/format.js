@@ -11,5 +11,17 @@ export function formatPrice(inr) {
 }
 export const formatINR = (n) => `₹${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
 export const formatArea = (n) => (n ? `${Number(n).toLocaleString('en-IN')} sq ft` : '—');
-export const pricePerSqft = (f) => (f.price_inr && f.carpet_area_sqft ? Math.round(f.price_inr / f.carpet_area_sqft) : null);
-export const floorName = (level) => (Number(level) === 0 ? 'Ground Floor' : `Floor ${level}`);
+export const pricePerSqft = (f) =>
+  f.price_inr && f.carpet_area_sqft ? Math.round(f.price_inr / f.carpet_area_sqft) : null;
+export const floorName = (level) => {
+  const n = Number(level);
+  if (n === 0) return 'Ground Floor';
+  if (n < 0) return n === -1 ? 'Basement' : `Basement ${-n}`;
+  return `Floor ${n}`;
+};
+export const unitTypeLabel = (f) =>
+  !f
+    ? ''
+    : f.unit_type === 'Shop' || Number(f.bhk) === 0
+      ? 'Shop'
+      : `${f.bhk} BHK${f.unit_type === 'Duplex' ? ' Duplex' : ''}`;

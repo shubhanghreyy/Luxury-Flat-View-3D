@@ -31,20 +31,40 @@ export default function Login() {
   };
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="card w-full max-w-sm space-y-4 p-8" aria-label="Admin login">
+      <form
+        onSubmit={submit}
+        className="card w-full max-w-sm space-y-4 p-8"
+        aria-label="Admin login"
+      >
         <Lock className="text-gold" aria-hidden />
         <h1 className="text-3xl">Admin login</h1>
         <div>
           <label className="label" htmlFor="email">
             Email
           </label>
-          <input id="email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
+          <input
+            id="email"
+            type="email"
+            className="input"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="username"
+          />
         </div>
         <div>
           <label className="label" htmlFor="password">
             Password
           </label>
-          <input id="password" type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          <input
+            id="password"
+            type="password"
+            className="input"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+          />
         </div>
         {error && (
           <p className="text-sm text-red-300" role="alert">

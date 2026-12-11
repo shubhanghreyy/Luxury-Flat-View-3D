@@ -8,13 +8,30 @@ vi.mock('../api/client', async (orig) => {
   return { ...mod, default: { get: vi.fn() } };
 });
 
-const society = { id: 1, name: 'Aurelia Heights', slug: 'aurelia-heights', city: 'Bengaluru', locality: 'Whitefield', from_price: 12000000, building_count: 2, flat_count: 72, available_count: 40, bhk_options: [1, 2, 3], amenities: [], gallery: [] };
+const society = {
+  id: 1,
+  name: 'Aurelia Heights',
+  slug: 'aurelia-heights',
+  city: 'Bengaluru',
+  locality: 'Whitefield',
+  from_price: 12000000,
+  building_count: 2,
+  flat_count: 72,
+  available_count: 40,
+  bhk_options: [1, 2, 3],
+  amenities: [],
+  gallery: [],
+};
 
 function mockApi(societies) {
   api.get.mockImplementation((url, { params } = {}) => {
-    if (url === '/societies/cities') return Promise.resolve({ status: 200, data: { data: ['Bengaluru', 'Mumbai'] } });
+    if (url === '/societies/cities')
+      return Promise.resolve({ status: 200, data: { data: ['Bengaluru', 'Mumbai'] } });
     const rows = societies.filter((s) => !params?.city || s.city === params.city);
-    return Promise.resolve({ status: 200, data: { data: rows, total: rows.length, page: 1, totalPages: 1 } });
+    return Promise.resolve({
+      status: 200,
+      data: { data: rows, total: rows.length, page: 1, totalPages: 1 },
+    });
   });
 }
 

@@ -20,7 +20,11 @@ export default function EnquiryForm({ flat, onDone }) {
 
   const onSubmit = async (values) => {
     try {
-      await api.post('/enquiries', { ...values, flat_id: flat?.id || null, preferred_visit_date: values.preferred_visit_date || null });
+      await api.post('/enquiries', {
+        ...values,
+        flat_id: flat?.id || null,
+        preferred_visit_date: values.preferred_visit_date || null,
+      });
       toast.success('Enquiry sent! Our team will contact you shortly.');
       reset();
       onDone?.();
@@ -34,7 +38,14 @@ export default function EnquiryForm({ flat, onDone }) {
       <label className="label" htmlFor={`enq-${name}`}>
         {label}
       </label>
-      <input id={`enq-${name}`} className="input" aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `enq-${name}-err` : undefined} {...register(name)} {...props} />
+      <input
+        id={`enq-${name}`}
+        className="input"
+        aria-invalid={!!errors[name]}
+        aria-describedby={errors[name] ? `enq-${name}-err` : undefined}
+        {...register(name)}
+        {...props}
+      />
       {errors[name] && (
         <p id={`enq-${name}-err`} className="mt-1 text-xs text-red-300" role="alert">
           {errors[name].message}
@@ -53,15 +64,29 @@ export default function EnquiryForm({ flat, onDone }) {
       )}
       {field('name', 'Full name', { autoComplete: 'name', placeholder: 'Your name' })}
       <div className="grid gap-4 sm:grid-cols-2">
-        {field('phone', 'Mobile', { autoComplete: 'tel', inputMode: 'tel', placeholder: '98765 43210' })}
-        {field('email', 'Email', { type: 'email', autoComplete: 'email', placeholder: 'you@example.com' })}
+        {field('phone', 'Mobile', {
+          autoComplete: 'tel',
+          inputMode: 'tel',
+          placeholder: '98765 43210',
+        })}
+        {field('email', 'Email', {
+          type: 'email',
+          autoComplete: 'email',
+          placeholder: 'you@example.com',
+        })}
       </div>
       {field('preferred_visit_date', 'Preferred site visit', { type: 'date', min: tomorrow() })}
       <div>
         <label className="label" htmlFor="enq-message">
           Message (optional)
         </label>
-        <textarea id="enq-message" rows={3} className="input" {...register('message')} placeholder="Anything we should know?" />
+        <textarea
+          id="enq-message"
+          rows={3}
+          className="input"
+          {...register('message')}
+          placeholder="Anything we should know?"
+        />
       </div>
       <button type="submit" className="btn-gold w-full" disabled={isSubmitting}>
         <Send size={16} aria-hidden /> {isSubmitting ? 'Sending…' : 'Send enquiry'}
