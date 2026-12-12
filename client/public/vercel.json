@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/((?!snapshot/|uploads/|assets/|models/).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(uploads|assets|models)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
+    }
+  ]
+}

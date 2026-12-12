@@ -1,9 +1,17 @@
 import axios from 'axios';
 import { useAuth } from '../store/auth';
+import staticAdapter from './staticApi';
 
 export const API_URL = import.meta.env.VITE_API_URL || '';
 
-const api = axios.create({ baseURL: `${API_URL}/api`, timeout: 20000 });
+/** VITE_STATIC=1: frontend-only showcase build that reads the JSON snapshot instead of the API. */
+export const STATIC_MODE = import.meta.env.VITE_STATIC === '1';
+
+const api = axios.create({
+  baseURL: STATIC_MODE ? '' : `${API_URL}/api`,
+  timeout: 20000,
+  ...(STATIC_MODE ? { adapter: staticAdapter } : {}),
+});
 
 api.interceptors.request.use((config) => {
   const token = useAuth.getState().token;

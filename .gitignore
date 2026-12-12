@@ -16,3 +16,6 @@ client/public/assets/hdri/
 client/public/assets/textures/
 server/uploads/jk-residency/
 __pycache__/
+.env.*
+!.env.example
+.vercel/

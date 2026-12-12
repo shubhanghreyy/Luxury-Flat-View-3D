@@ -289,6 +289,10 @@ Full schema: [`server/db/schema.sql`](server/db/schema.sql)
 
 `flats.source_ref` records the exact CubiCasa plan and price row behind each flat. All credits are in `server/seed/data/LICENSES.md` and on the in-app **Data & Asset Credits** page.
 
+## Frontend-only deploy (Vercel)
+
+For a showcase the site can run **without the Express API or MySQL**. `npm run build:static -w client` exports every read-only API response from the running local API into `client/public/snapshot/` (`client/scripts/snapshot.mjs`), builds with `VITE_STATIC=1` and copies `server/uploads` (images, floor SVGs, 3D models, renders) into `client/dist`. In that mode an axios adapter (`client/src/api/staticApi.js`) answers the API calls from the snapshot, with the same filters, sorting and paging as the server. Enquiries and admin are disabled. Deploy the folder with `vercel deploy client/dist --prod`; `client/public/vercel.json` adds the SPA routing.
+
 ## Getting started
 
 ### Prerequisites

@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint src --ext .js,.jsx"
+    "lint": "eslint src --ext .js,.jsx",
+    "build:static": "node scripts/snapshot.mjs && VITE_STATIC=1 vite build && mkdir -p dist/uploads && cp -R ../server/uploads/. dist/uploads/"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
