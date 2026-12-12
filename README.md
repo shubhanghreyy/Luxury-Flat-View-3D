@@ -4,7 +4,38 @@
 
 VTU Mini Project (BIS585) · Dept. of ISE, Sir M. Visvesvaraya Institute of Technology · 2026-27
 
-![JK Residency — click a floor and it pops out in 3D](screenshots/06-jk-floor-popout.png)
+![JK Residency at sunset: hover a floor, click it, walk in (Blender Cycles render)](screenshots/06-jk-floor-popout.png)
+
+## Demo
+
+Demo flow:
+1. **Home page:** a sunset view of JK Residency. Hover each floor to see its availability and starting price. Click a floor and it opens **full-screen**, furnished.
+2. **A residence:** open one to see its cut-away with room names and sizes, then **Start the walk-in**: the camera glides over the cut-away to each room, then steps inside at eye level.
+3. **Society page:** the **3D panorama** of the site.
+4. **Building page:** the **live 3D tower**. The chosen floor slides out like a drawer and the camera zooms onto flat 301.
+5. **2D plan:** the brochure plan, with every flat coloured by its live status from the database, and the flat panel (price, areas, EMI, enquiry).
+
+A step-by-step script for presenting it live is in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+## Why this project: the need
+
+Buying a flat in a premium society usually starts with a **PDF brochure and a phone call**. That leaves the buyer, the sales team and the developer with real problems:
+
+| Problem today | Who feels it | What this project does about it |
+|---|---|---|
+| Brochure floor plans are small 2D line drawings. It is hard to judge room sizes, light and how furniture fits, especially for under-construction projects where there is no flat to visit. | Buyers | Every floor and flat can be seen in **3D**: a furnished cut-away, a **walk-in** room by room, and a live Three.js tower where the floor slides out. Room sizes come from the brochure. |
+| Brochures are printed once, but **availability changes every day**. Buyers have to call to find out which flats are still free. | Buyers, sales | Each flat in the SVG plan is **linked to a database row** (`svg_element_id`), so its colour shows the live status: Available, Booked or Sold. A status change made by an admin shows up immediately. |
+| Comparing flats across floors, towers and societies means juggling several PDFs and price sheets. | Buyers | Filters (city, BHK, price), a **shortlist**, a **side-by-side compare** of up to 3 flats, and an **EMI calculator** on every flat. |
+| Enquiries arrive through scattered calls and WhatsApp messages. | Sales | One **enquiry form** per flat (validated) and an **admin inbox** with a dashboard. |
+| Adding a new tower or floor layout to a website normally needs a developer. | Developers / admins | Admins **upload a floor SVG without any code change**. It is sanitised, checked against the database, and the result is reported (e.g. "5 / 6 mapped, unmapped: flat-A107"). |
+
+**Objectives** (from the synopsis):
+1. Make residential floor plans **interactive**: an SVG shape for each flat, mapped to its database record and coloured by status.
+2. Let users explore buildings in **3D**: a tower made from real footprints, floor selection, and 3D floor plans.
+3. Give buyers the information they need to decide: price, areas, facing, photos, EMI, shortlist, compare and enquiry.
+4. Give admins full **CRUD** over societies, buildings, floors and flats, plus validated SVG uploads.
+5. Use **real, openly licensed data**: a real project brochure (JK Residency, Patna), CubiCasa5K plans, OpenStreetMap footprints and Poly Haven assets.
+
 
 ## What it is
 
@@ -14,9 +45,11 @@ Floor Layout Explorer is a full-stack web app for browsing premium residential s
 2. Open a **building** and see it as a **3D tower**. The tower is extruded from the building's real OpenStreetMap footprint.
 3. **Click a floor on the tower**. The camera glides to it and the floor's **interactive SVG plan** opens, with each flat coloured by status (Available / Booked / Sold).
 4. Click a flat to get the **detail panel**: price, areas, facing, photos, **EMI calculator**, shortlist, compare and **enquiry**.
-   For **JK Residency** the tower is a **3D model built in Blender** from the brochure's vector floor plans. Clicking a floor **slides it out of the building, lifts the floors above it, and pops its flats up as coloured 3D volumes**. Click a flat in 3D to open its panel.
-5. Switch to **3D Plan** to see the same floor as a dollhouse. Walls are extruded from the SVG, and clicking a flat in 3D opens the same panel.
-6. **Admins** manage societies, buildings, floors and flats, change flat status, and **upload floor SVGs without any code change**. Each upload is sanitised and checked against the database, and the result is reported, for example "5 / 6 mapped, unmapped: flat-A107".
+   For **JK Residency** the tower is a **3D model built in Blender** from the brochure's floor plans: painted facade, real windows, glass balcony railings, floor finishes (vitrified / anti-skid tiles, wooden bedroom floors) and **furniture in every room** (beds, wardrobes, sofa + TV unit, dining table, kitchen counter, toilets, balcony seating). Clicking a floor **slides it out of the building like a drawer** while the floors above lift away. Its flats are outlined in their status colour; click one to **zoom into it**, then **Walk inside** for an eye-level view of the living room towards its windows and balcony. Each flat's photos include **Cycles renders** of its furnished layout.
+5. Switch to **3D Plan** to see the same floor furnished as a dollhouse. For the CubiCasa societies the same Blender furniture library and finishes are placed by room type. Clicking a flat in 3D opens the same panel.
+6. The **society page** opens with a **panoramic 3D site view** of all its towers, with Poly Haven sky, lawn, paving, road, trees and painted facades. Click a tower to open it.
+7. The **home page** is a full-screen **residence experience** built from photoreal Blender Cycles renders. It shows JK Residency at sunset, with photo-scanned trees, a textured road with markings, street lamps and a compound wall. **Hover a storey** for a card with its residences, availability and starting price. **Click it**: the image zooms into that floor, which opens **full-screen** as a furnished cut-away on a dark stage with clickable residences and a side panel. Pick a residence to see its own cut-away with room labels and sizes. **Start the walk-in** for a story-style tour of each room: a zoomed-out glide over the cut-away to the room, then an eye-level render with a slow camera drift, captions and a progress bar (← → Space Esc).
+8. **Admins** manage societies, buildings, floors and flats, change flat status, and **upload floor SVGs without any code change**. Each upload is sanitised and checked against the database, and the result is reported, for example "5 / 6 mapped, unmapped: flat-A107".
 
 ### JK Residency (real project, from the brochure)
 
@@ -32,19 +65,39 @@ Floor Layout Explorer is a full-stack web app for browsing premium residential s
 The brochure pipeline lives in [`server/seed/jk/`](server/seed/jk):
 
 ```
-extract_brochure.py   PDF → vector walls + flat outlines (aligned across floor types) + plan PNGs + photos → assets/geometry.json
-blender_build.py      geometry.json + plan PNGs → Blender (headless) → assets/jk-tower.glb  (one node per storey: L0 … L7)
+extract_brochure.py   PDF → flat outlines (aligned across floor types) + plan PNGs + photos → assets/geometry.json
+analyze_plans.py      plan PNGs → walls (raster morphology), doors / windows, railings, rooms (seeded region growing
+                      from the brochure labels, room_seeds.py) with their largest inscribed rectangle → assets/plans3d.json
+furnish_jk.mjs        rooms → floor finishes + furniture placements + camera spots, using the same rules as the
+                      browser (client/src/utils/furnish.js) → assets/furniture.json
+blender_cinematic.py  Blender (headless, Cycles): the home-page experience: sunset hero with storey hotspots, furnished
+                      floor + residence cut-aways, eye-level room shots → assets/cinematic/*.{jpg,webp} + cinematic.json
+blender_build.py      Blender (headless): painted tower shell → assets/jk-tower.glb (one node per storey: L0 … L7),
+                      furnished interiors → assets/jk-interior-<floor type>.glb, Cycles renders → assets/renders/*.jpg
 data.js               unit areas, room sizes, specs, RERA … transcribed from the brochure
 build.js              seed helpers: copies assets to server/uploads/jk-residency, writes clickable floor SVGs, inserts DB rows
 ```
 
-The extracted assets and the GLB are committed, so `npm run seed` needs neither the PDF nor Blender. To rebuild them:
+Shared Blender code is in [`server/seed/blender/`](server/seed/blender): `lib.py` (PBR materials from CC0 Poly Haven textures,
+procedural furniture library), `landscape.py` (site for the cinematic renders: sunset HDRI + sun, PBR road / lawn / paving,
+kerbs, road markings, compound wall, street lamps, photo-scanned Poly Haven trees and shrubs), `blender_furniture.py` (exports `client/public/models/furniture.glb`, used to furnish the
+CubiCasa floors in the browser) and `make_textures.py` (vitrified 600 × 600 and anti-skid tile textures, per the brochure spec).
+
+All generated assets (GLBs, renders, JSON) are committed, so `npm run seed` needs neither the PDF nor Blender. To rebuild them:
 
 ```bash
-pip install -r server/seed/jk/requirements.txt          # pillow, numpy (+ brew install poppler)
+pip install -r server/seed/jk/requirements.txt          # pillow, numpy, scipy (+ brew install poppler)
 python server/seed/jk/extract_brochure.py "Genx JK Residency_24-4-2025.pdf"
-/Applications/Blender.app/Contents/MacOS/Blender -b -P server/seed/jk/blender_build.py -- \
-    server/seed/jk/assets server/seed/jk/assets/jk-tower.glb [preview.png]
+python server/seed/jk/analyze_plans.py [--debug rooms.png]
+node   server/seed/jk/furnish_jk.mjs
+B=/Applications/Blender.app/Contents/MacOS/Blender
+$B -b -P server/seed/blender/blender_furniture.py -- client/public/models/furniture.glb [preview.png]
+$B -b -P server/seed/jk/blender_build.py -- server/seed/jk/assets [--preview tower.png] [--render server/seed/jk/assets/renders]
+#  --render: Cycles (Metal GPU on Apple silicon), 64 samples + denoiser; ~2–3 min per image on an M1
+node   server/seed/blender/fetch_landscape.js            # Poly Haven trees, lamps, sunset HDRI (~470 MB, not committed)
+for s in hero floors flats rooms; do                     # one process per section keeps memory low on 8 GB machines
+  $B -b -P server/seed/jk/blender_cinematic.py -- server/seed/jk/assets server/seed/jk/assets/cinematic --only $s --samples 24
+done                                                     # --preview: quick 1/3-size check
 ```
 
 ### The core idea
@@ -68,18 +121,28 @@ Changing a flat's status in the admin panel recolours it in the 2D and 3D viewer
 | ![](screenshots/04-2d-plan.png) | ![](screenshots/05-3d-plan.png) |
 | **JK Residency: brochure plan, clickable** | **JK Residency: society page (RERA, specs)** |
 | ![](screenshots/07-jk-2d-plan.png) | ![](screenshots/08-jk-society.png) |
-| **Extruded OSM tower (glass curtain wall)** | **JK Residency: floor pop-out** |
+| **Extruded OSM tower (painted facade)** | **JK Residency: floor slides out, furnished** |
 | ![](screenshots/03-3d-tower.png) | ![](screenshots/06-jk-floor-popout.png) |
+| **JK Residency: flat zoom** | **JK Residency: walk inside** |
+| ![](screenshots/09-jk-flat-zoom.png) | ![](screenshots/10-jk-walk-inside.png) |
+| **Society panorama** | **Blender Cycles render (flat 301 layout)** |
+| ![](screenshots/11-society-panorama.png) | ![](screenshots/12-cycles-render.jpg) |
+| **Home: sunset hero, hover a storey** | **Home: floor opens full-screen** |
+| ![](screenshots/13-home-hero.png) | ![](screenshots/14-home-floor.png) |
+| **Home: residence cut-away** | **Home: walk-in** |
+| ![](screenshots/15-home-flat.png) | ![](screenshots/16-home-walkin.png) |
 
 ## Features
 
 | Area | Features |
 |---|---|
+| Home experience | Full-screen photoreal **Cycles render** of JK Residency at sunset (Poly Haven sunset HDRI + sun, photo-scanned trees, PBR road with markings and zebra crossing, kerbs, street lamps, compound wall). SVG hotspots traced from the 3D model over each storey; hover shows a glass card (residences, availability, from-price). Click: the image zooms into that storey, which opens **full-screen** as a furnished cut-away on a dark stage, with a floor switcher, clickable residences and a side panel. A residence opens its own cut-away with room labels and sizes. **Walk-in**: per room, a zoomed-out glide over the cut-away, then the eye-level render with a slow dolly, captions, story-style progress bar, ← → Space Esc |
 | Catalogue | Society list with search, city / BHK / price-range filters, sort, pagination, empty states; society page with photo carousel (credited), amenities, OpenStreetMap / Leaflet map, tower cards |
-| JK Residency 3D | Blender-built GLB (walls extruded from the brochure's vector plans, textured plan floors, glass skin, wood soffits, duplex top and roof). Click a floor and it **slides out**; the floors above lift and fade; its flats pop up as status-coloured volumes with hover tooltips and click-to-open details. **3D Plan** shows the opened storey on its own |
-| 3D Tower | Real OSM footprint extruded into stacked floors with a glass curtain wall, flush slab bands, corner columns and a roof crown, Poly Haven HDRI lighting, soft shadows and trees. Hovering a floor turns it gold and shows "Floor 3 · 4 available"; clicking opens its plan. Orbit controls with limits; the camera animates to the selected floor |
+| JK Residency 3D | Blender-built GLB: walls traced from the brochure plans, painted facade (sand plaster, white bands), framed windows on sills, glass sliding doors and railings, wooden balcony soffits, per-room floor finishes, duplex top, roof and water tank. Click a floor and it **slides out like a drawer** while the floors above lift and fade. The furnished interior for that floor type loads in, and flats are outlined in their status colour with labels. Clicking a flat zooms the camera onto it; **Walk inside** drops you at eye level in its living room (wide lens, ceiling lights) looking at the windows / balcony. **3D Plan** shows the furnished storey on its own. Cycles renders of every layout appear in the flat photos |
+| Society panorama | All towers of a society on one site: Poly Haven sky panorama (background + image-based light), warm sun with soft shadows, lawn / paving / road textures, instanced trees, painted facades (the Blender model for JK). Auto-orbits, drag to look around, click a tower or its label to open it |
+| 3D Tower | Real OSM footprint extruded into stacked floors with a **painted facade** (plaster, framed windows with sills, balconies with glass railings; one paint scheme per tower), flush slab bands, accent columns and a roof crown, sky lighting, soft shadows and trees. Hovering a floor turns it gold and shows "Floor 3 · 4 available"; clicking opens its plan. Orbit controls with limits; the camera animates to the selected floor |
 | 2D Plan | Sanitised inline SVG (DOMPurify). Flats are found by `#svg_element_id` and coloured by status. Hover tooltip, click, keyboard (Tab + Enter), svg-pan-zoom (wheel, pinch, ±50% buttons, reset); shapes with no database row show a tooltip and a toast instead of doing nothing, legend with live counts, BHK/status filter chips that dim non-matching flats, hatched pattern for Sold, "Layout coming soon" fallback |
-| 3D Plan | Three.js `SVGLoader` parses the same SVG. Walls (`class*="Wall"`) are extruded and rooms (`class^="Space"`) are filled with the status colour; click a flat in 3D to open the panel |
+| 3D Plan | Three.js `SVGLoader` parses the same SVG. Walls (`class*="Wall"`) are extruded; rooms (`class^="Space Bedroom"` …) get floor finishes and are **furnished from the Blender furniture library** (`furnish.js` places items against walls by room type and size); flats are outlined in their status colour with labels; click a flat in 3D to open the panel |
 | Flat panel | Status badge, BHK / Duplex / Shop, carpet / balcony / built-up / super area, room sizes (JK), indicative-price note, facing, price (₹ Cr / L), ₹/sq ft, photos, EMI calculator `EMI = P·r·(1+r)^n / ((1+r)^n − 1)`, shortlist, compare, enquiry (disabled for Sold) |
 | Shortlist & compare | Zustand store persisted to localStorage, badge count in the navbar, up to 3 flats side by side with the best value per row highlighted, toast when adding a 4th |
 | Enquiry | react-hook-form + zod using the same rules as the server: Indian mobile `^[6-9]\d{9}$` (optional +91), email, future date. Rate-limited on the server |
@@ -326,10 +389,11 @@ server  (Jest + Supertest)    27 tests — admin 401s, enquiry validation, SVG u
                                           filters + empty state, missing floor 404, svg_path null, compare max 3,
                                           status change reflected, every seeded svg_element_id exists in its SVG (except the demo one),
                                           JK Residency matches the brochure (31 units, duplex 601, 2 shops, GLB present)
-client  (Vitest + RTL)        34 tests — EMI formula, ₹ formatting, phone/email/date validation, compare refuses a 4th flat,
+client  (Vitest + RTL)        39 tests — EMI formula, ₹ formatting, phone/email/date validation, compare refuses a 4th flat,
                                           SVG sanitising + colours match status + recolour on change, click/Enter selection,
                                           filter dimming, unmapped outline + click feedback, zoom step, fallback card, legend counts,
-                                          society list + empty state, basement/duplex/shop labels, SVG → 3D flat polygons
+                                          society list + empty state, basement/duplex/shop labels, SVG → 3D flat polygons,
+                                          furniture placement (bedroom, sofa facing TV, empty passages, inscribed rectangle), layout keys
 ```
 
 DB-backed server tests are skipped with a warning if the database has not been seeded.
@@ -355,7 +419,9 @@ DB-backed server tests are skipped with a warning if the database has not been s
 │   │   ├── 00_init_db.js · 01_download_datasets.js · 02_build_floor_svgs.js · 03_seed_db.js
 │   │   ├── config.js · lib/remoteZip.js     (HTTP-range ZIP reader for CubiCasa5K)
 │   │   ├── demo/                            files for the admin upload demo
-│   │   ├── jk/                              JK Residency: brochure extraction, Blender script, data, seed helpers, assets/ (GLB, plans, photos)
+│   │   ├── blender/                         shared Blender code: materials, furniture library, CC0 textures
+│   │   ├── jk/                              JK Residency: brochure extraction, plan analysis, furnishing, Blender build, data, seed helpers,
+│   │   │                                    assets/ (GLBs, renders, plans, photos)
 │   │   └── data/ (gitignored downloads, + LICENSES.md and sample/)
 │   ├── uploads/{svg/, images/, models/}
 │   └── tests/
@@ -366,14 +432,14 @@ DB-backed server tests are skipped with a warning if the database has not been s
     │   ├── store/{shortlist.js, auth.js}
     │   ├── pages/{Home, SocietyList, SocietyDetail, BuildingView, Compare, Shortlist, Credits, NotFound}.jsx
     │   ├── pages/admin/{AdminLayout, Login, Dashboard, Societies, Buildings, Floors, Flats, Enquiries}.jsx
-    │   ├── components/three/{BuildingTower3D, ModelTower3D, FloorPlan3D, SceneEnv}.jsx
+    │   ├── components/three/{BuildingTower3D, ModelTower3D, FloorPlan3D, SocietyPanorama, SceneEnv, interior}.jsx · facade.js
     │   ├── components/plan/{SvgFloorViewer, Legend, FloorSelector}.jsx · useFloorSvg.js
     │   ├── components/flat/{FlatDetailPanel, FlatCard, CompareTable, EmiCalculator}.jsx
     │   ├── components/forms/{EnquiryForm.jsx, enquirySchema.js}
     │   ├── components/ui/…
-    │   ├── utils/{emi.js, format.js}
+    │   ├── utils/{emi.js, format.js, furnish.js}
     │   └── test/
-    └── public/ (favicon, assets/ downloaded by the seed)
+    └── public/ (favicon, models/furniture.glb built in Blender, assets/ downloaded by the seed)
 ```
 
 ## Licence & credits

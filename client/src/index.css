@@ -100,3 +100,57 @@
   background: #12223a;
   border-radius: 1rem;
 }
+
+/* residence experience (hero / cut-aways / walk-in) */
+@keyframes kenburns {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.06) translate3d(-1%, -0.6%, 0);
+  }
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kb-in {
+  from {
+    transform: scale(1.02) translate3d(1.2%, 0.6%, 0);
+  }
+  to {
+    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
+  }
+}
+@keyframes kb-out {
+  from {
+    transform: scale(1.15) translate3d(-1.2%, 0.8%, 0);
+  }
+  to {
+    transform: scale(1.03) translate3d(1%, -0.4%, 0);
+  }
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}

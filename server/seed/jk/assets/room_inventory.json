@@ -1,0 +1,610 @@
+{
+ "f135": {
+  "01": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "21'0\" × 11'7\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'10\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'5\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "9'6\" × 9'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "9'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'6\" × 4'6\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide (×3)"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide (×2)"
+    }
+   ],
+   "bhk": 3,
+   "unitType": "Apartment"
+  },
+  "02": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "11'0\" × 18'9\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "13'5\" × 10'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "10'0\" × 11'0\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "7'0\" × 8'2\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'0\" × 4'7\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'0\" × 4'7\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "03": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "20'4\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "12'7\" × 10'6\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "10'7\" × 10'6\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "8'0\" × 6'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "8'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "4'9\" × 6'3\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "04": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "20'4\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "12'0\" × 10'6\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'2\" × 10'6\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "8'0\" × 6'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "8'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "4'9\" × 6'3\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "05": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "21'0\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 13'0\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "9'6\" × 8'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "9'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'6\" × 4'6\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide (×2)"
+    }
+   ],
+   "bhk": 3,
+   "unitType": "Apartment"
+  }
+ },
+ "f24": {
+  "01": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "21'0\" × 11'7\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'10\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'5\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "9'6\" × 9'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "9'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'6\" × 4'6\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide (×3)"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide (×2)"
+    }
+   ],
+   "bhk": 3,
+   "unitType": "Apartment"
+  },
+  "02": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "11'0\" × 18'9\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "13'5\" × 10'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "10'0\" × 11'0\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "7'0\" × 8'2\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'0\" × 4'7\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'0\" × 4'7\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "03": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "20'4\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "12'7\" × 10'6\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "10'7\" × 10'6\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "8'0\" × 6'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "8'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "4'9\" × 6'3\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "04": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "20'4\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "12'0\" × 10'6\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'2\" × 10'6\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "8'0\" × 6'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "8'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "4'9\" × 6'3\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "05": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "21'0\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 13'0\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "9'6\" × 8'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "9'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'6\" × 4'6\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide (×2)"
+    }
+   ],
+   "bhk": 3,
+   "unitType": "Apartment"
+  }
+ },
+ "f6": {
+  "01": {
+   "rooms": [
+    {
+     "name": "Drawing",
+     "size": "16'8\" × 18'9\""
+    },
+    {
+     "name": "Dining",
+     "size": "9'10\" × 9'7\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "13'0\" × 10'0\""
+    },
+    {
+     "name": "Family Lounge",
+     "size": "15'0\" × 10'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "16'10\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "15'0\" × 12'10\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "16'10\" × 12'10\""
+    },
+    {
+     "name": "Dress",
+     "size": "11'0\" × 5'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "11'0\" × 9'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "11'0\" × 6'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "5'6\" × 8'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "5'6\" × 6'6\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide (×4)"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide (×2)"
+    },
+    {
+     "name": "Upper level (7th floor)",
+     "size": "not shown in brochure"
+    }
+   ],
+   "bhk": 4,
+   "unitType": "Duplex"
+  },
+  "02": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "20'4\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "12'7\" × 10'6\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "10'7\" × 10'6\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "8'0\" × 6'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "8'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "4'9\" × 6'3\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "03": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "20'4\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "12'0\" × 10'6\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'2\" × 10'6\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "8'0\" × 6'0\""
+    },
+    {
+     "name": "Toilet",
+     "size": "8'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "4'9\" × 6'3\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide"
+    }
+   ],
+   "bhk": 2,
+   "unitType": "Apartment"
+  },
+  "04": {
+   "rooms": [
+    {
+     "name": "Drawing / Dining",
+     "size": "21'0\" × 11'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 12'0\""
+    },
+    {
+     "name": "Bedroom",
+     "size": "11'0\" × 13'0\""
+    },
+    {
+     "name": "Kitchen",
+     "size": "9'6\" × 8'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "9'0\" × 4'6\""
+    },
+    {
+     "name": "Toilet",
+     "size": "7'6\" × 4'6\""
+    },
+    {
+     "name": "Balcony",
+     "size": "4'0\" wide"
+    },
+    {
+     "name": "Terrace",
+     "size": "7'0\" wide (×2)"
+    }
+   ],
+   "bhk": 3,
+   "unitType": "Apartment"
+  }
+ },
+ "ground": {
+  "S1": {
+   "rooms": [
+    {
+     "name": "Shop 01",
+     "size": "11'5\" × 49'5\""
+    }
+   ],
+   "bhk": 0,
+   "unitType": "Shop"
+  },
+  "S2": {
+   "rooms": [
+    {
+     "name": "Shop 02",
+     "size": "20'6\" × 27'6\""
+    }
+   ],
+   "bhk": 0,
+   "unitType": "Shop"
+  }
+ }
+}

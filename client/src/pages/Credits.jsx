@@ -24,14 +24,14 @@ const SOURCES = [
   },
   {
     name: 'GenX Infracon — JK Residency brochure (24-04-2025)',
-    what: 'All JK Residency data: unit areas, room sizes, floor plans, specifications, amenities, RERA number and photos. The 3D model is generated in Blender (headless) from the brochure’s vector floor plans. Prices are indicative estimates, not from the brochure.',
+    what: 'All JK Residency data: unit areas, room sizes, floor plans, specifications, amenities, RERA number and photos. The 3D model, furnished interiors and Cycles renders are generated in Blender (headless) from the brochure’s floor plans; furniture is illustrative. Prices are indicative estimates, not from the brochure.',
     license: '© GenX Infracon Pvt Ltd',
     by: 'GenX Infracon Pvt Ltd, Patna',
     url: 'https://www.blender.org',
   },
   {
     name: 'Poly Haven',
-    what: 'HDRI lighting (Potsdamer Platz) and concrete texture for the 3D scenes.',
+    what: 'Sky panoramas (Kloofendal 48d Partly Cloudy; Industrial Sunset 02 Pure Sky for the home-page renders) and HDRI lighting; photo-scanned 3D models (Island Tree 02, Quiver Tree 02, Shrub 04, Street Lamp 01) in the Blender site; grass, asphalt, paving and concrete textures; wood, laminate, tile, granite, leather, fabric and plaster textures used for the Blender furniture, floors and facades.',
     license: 'CC0',
     by: 'Poly Haven',
     url: 'https://polyhaven.com/license',

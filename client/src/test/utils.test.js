@@ -94,3 +94,57 @@ describe('JK Residency helpers', () => {
     ]);
   });
 });
+
+describe('furnishing (shared with the Blender pipeline)', async () => {
+  const { furnishRoom, inscribedRect, cubicasaKind, FINISH } = await import('../utils/furnish');
+  const { flatKey } = await import('../components/three/ModelTower3D');
+
+  test('puts a bed, nightstands and a wardrobe in a 3.6 × 4 m bedroom, all inside the room', () => {
+    const items = furnishRoom({ kind: 'bedroom', rect: [0, 0, 3.6, 4], sides: {} });
+    const names = items.map((i) => i.item);
+    expect(names).toContain('bed');
+    expect(names).toContain('wardrobe');
+    for (const i of items) {
+      expect(i.x).toBeGreaterThanOrEqual(0);
+      expect(i.x).toBeLessThanOrEqual(3.6);
+      expect(i.y).toBeGreaterThanOrEqual(0);
+      expect(i.y).toBeLessThanOrEqual(4);
+    }
+  });
+
+  test('gives a living room a sofa facing a TV unit', () => {
+    const items = furnishRoom({ kind: 'living', rect: [0, 0, 4.2, 5], sides: {} });
+    const names = items.map((i) => i.item);
+    expect(names).toEqual(expect.arrayContaining(['sofa', 'tv_unit']));
+    const sofa = items.find((i) => i.item === 'sofa');
+    const tv = items.find((i) => i.item === 'tv_unit');
+    expect(Math.abs(Math.abs(sofa.rot - tv.rot) - 180)).toBeLessThan(1);
+  });
+
+  test('leaves passages empty and maps CubiCasa classes to room kinds with a finish', () => {
+    expect(furnishRoom({ kind: 'passage', rect: [0, 0, 1.2, 6] })).toEqual([]);
+    expect(cubicasaKind('Space Bedroom')).toBe('bedroom');
+    expect(cubicasaKind('Space Bath')).toBe('toilet');
+    expect(FINISH[cubicasaKind('Space LivingRoom')]).toBe('finish_marble');
+  });
+
+  test('finds the largest rectangle inside an L-shaped room', () => {
+    const L = [
+      [0, 0],
+      [4, 0],
+      [4, 2],
+      [2, 2],
+      [2, 5],
+      [0, 5],
+    ];
+    const [x0, y0, x1, y1] = inscribedRect(L, 0.1);
+    expect((x1 - x0) * (y1 - y0)).toBeCloseTo(10, 0);
+  });
+
+  test('maps SVG ids to brochure layout keys', () => {
+    expect(flatKey('flat-301')).toBe('01');
+    expect(flatKey('flat-605')).toBe('05');
+    expect(flatKey('flat-G01')).toBe('S1');
+    expect(flatKey(undefined)).toBe(null);
+  });
+});

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Box, Building2, Layers, X } from 'lucide-react';
+import { Box, Building2, Eye, Layers, Orbit, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/client';
 import useFetch from '../components/ui/useFetch';
@@ -12,7 +12,7 @@ import SvgFloorViewer, { LayoutFallback } from '../components/plan/SvgFloorViewe
 import useFloorSvg from '../components/plan/useFloorSvg';
 import BuildingTower3D from '../components/three/BuildingTower3D';
 import FloorPlan3D from '../components/three/FloorPlan3D';
-import ModelTower3D from '../components/three/ModelTower3D';
+import ModelTower3D, { flatKey } from '../components/three/ModelTower3D';
 import FlatDetailPanel from '../components/flat/FlatDetailPanel';
 import { STATUS_COLORS, formatPrice, unitTypeLabel } from '../utils/format';
 
@@ -111,6 +111,7 @@ export default function BuildingView() {
   const view = params.get('view') || 'tower';
   const floorParam = Number(params.get('floor')) || null;
   const flatParam = Number(params.get('flat')) || null;
+  const inside = params.get('inside') === '1';
   const [filter, setFilter] = useState({ status: [], bhk: [] });
 
   const setQuery = (patch) => {
@@ -141,8 +142,12 @@ export default function BuildingView() {
   // Plan views need a floor: pick the lowest floor that has units and put it in the URL, so the UI and URL agree.
   useEffect(() => {
     if (!b || selectedFloor || view === 'tower' || flatParam) return;
+    const sorted = [...b.floors].sort((x, y) => x.level - y.level);
+    // prefer the first residential floor (JK's ground floor is parking + 2 shops)
     const first =
-      [...b.floors].sort((x, y) => x.level - y.level).find((f) => f.total > 0) || b.floors[0];
+      sorted.find((f) => f.level >= 1 && f.total > 0) ||
+      sorted.find((f) => f.total > 0) ||
+      b.floors[0];
     if (first) setQuery({ floor: first.id });
   }, [b, selectedFloor, view, flatParam]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -167,8 +172,13 @@ export default function BuildingView() {
 
   // Model buildings (Blender GLB) open the floor in place on the 3D tower; extruded towers jump to the 2D plan.
   const onSelectFloor = (f) =>
-    setQuery({ floor: f.id, flat: null, view: view === 'tower' && !hasModel ? '2d' : view });
-  const onSelectFlat = (f) => setQuery({ flat: f.id });
+    setQuery({
+      floor: f.id,
+      flat: null,
+      inside: null,
+      view: view === 'tower' && !hasModel ? '2d' : view,
+    });
+  const onSelectFlat = (f) => setQuery({ flat: f.id, inside: null });
   const onUnmapped = (id) =>
     toast(`This unit (${id}) is not linked to a flat record yet.`, {
       icon: '⚠️',
@@ -185,7 +195,32 @@ export default function BuildingView() {
     selectedSvgId: selectedFlat?.svg_element_id,
     onSelectFlat,
     onUnmapped,
+    inside,
   };
+  // "Walk inside" needs a camera spot for this flat's layout (from the Blender/furnish pipeline)
+  const plan = hasModel && selectedFloor ? b.model_meta.levelPlans?.[selectedFloor.level] : null;
+  const canWalk = !!(
+    selectedFlat &&
+    plan &&
+    b.model_meta.views?.[plan]?.[flatKey(selectedFlat.svg_element_id)]?.eye
+  );
+  const walkToggle = canWalk && (
+    <button
+      className="btn-gold absolute bottom-10 right-4 shadow-xl"
+      onClick={() => setQuery({ inside: inside ? null : '1' })}
+      data-testid="walk-inside"
+    >
+      {inside ? (
+        <>
+          <Orbit size={16} aria-hidden /> Back to dollhouse view
+        </>
+      ) : (
+        <>
+          <Eye size={16} aria-hidden /> Walk inside {selectedFlat.flat_number}
+        </>
+      )}
+    </button>
+  );
 
   const planArea = () => {
     if (floor.loading || svg.status === 'loading') return <Spinner label="Loading floor plan…" />;
@@ -199,7 +234,12 @@ export default function BuildingView() {
             detail="The basement is parking only. Pick a floor with flats to see it in 3D."
           />
         );
-      return <ModelTower3D {...modelProps} isolate className="h-[560px]" />;
+      return (
+        <div className="relative">
+          <ModelTower3D {...modelProps} isolate className="h-[600px]" />
+          {walkToggle}
+        </div>
+      );
     }
     if (view === '3d')
       return (
@@ -273,20 +313,22 @@ export default function BuildingView() {
           {view === 'tower' ? (
             <div className="card relative p-2">
               {hasModel ? (
-                <ModelTower3D {...modelProps} className="h-[480px] sm:h-[600px]" />
+                <ModelTower3D {...modelProps} className="h-[520px] sm:h-[660px]" />
               ) : (
                 <BuildingTower3D
                   floors={b.floors}
                   footprint={b.footprint_geojson}
+                  paletteIndex={b.id}
                   selectedFloorId={selectedFloor?.id}
                   onSelectFloor={onSelectFloor}
                   className="h-[480px] sm:h-[600px]"
                 />
               )}
+              {hasModel && walkToggle}
               {hasModel && selectedFloor && (
                 <button
                   className="btn-ghost absolute right-4 top-4 bg-navy-900/85"
-                  onClick={() => setQuery({ floor: null, flat: null })}
+                  onClick={() => setQuery({ floor: null, flat: null, inside: null })}
                 >
                   <X size={15} aria-hidden /> Close {selectedFloor.label}
                 </button>
@@ -296,9 +338,9 @@ export default function BuildingView() {
                   <>
                     Tap or hover a floor to see availability ·{' '}
                     <span className="text-gold">
-                      click it: the floor slides out and its flats pop up in 3D
+                      click it: the floor slides out of the tower, furnished, in 3D
                     </span>{' '}
-                    · click a flat for details
+                    · click a flat to zoom in, then walk inside
                   </>
                 ) : (
                   <>

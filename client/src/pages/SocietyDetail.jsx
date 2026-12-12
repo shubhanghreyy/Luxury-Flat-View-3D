@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Check, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import L from 'leaflet';
 import useFetch from '../components/ui/useFetch';
@@ -7,6 +7,7 @@ import Spinner from '../components/ui/Spinner';
 import EmptyState from '../components/ui/EmptyState';
 import Photo from '../components/ui/Photo';
 import { formatPrice } from '../utils/format';
+import SocietyPanorama from '../components/three/SocietyPanorama';
 
 function Gallery({ photos, name }) {
   const [i, setI] = useState(0);
@@ -81,6 +82,7 @@ function OsmMap({ lat, lon, name }) {
 export default function SocietyDetail() {
   const { slug } = useParams();
   const { data, loading, error, status } = useFetch(`/societies/${slug}`);
+  const navigate = useNavigate();
   if (loading) return <Spinner full label="Loading society…" />;
   if (error)
     return (
@@ -128,6 +130,15 @@ export default function SocietyDetail() {
           </dl>
         )}
       </div>
+
+      {s.buildings.length > 0 && (
+        <section className="card mt-6 p-1.5" aria-label="3D site panorama">
+          <SocietyPanorama
+            society={s}
+            onOpen={(b) => navigate(`/societies/${s.slug}/buildings/${b.slug}`)}
+          />
+        </section>
+      )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-3">
         <div className="space-y-8 lg:col-span-2">

@@ -11,11 +11,9 @@ const enquiryLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   handler: (_req, res) =>
-    res
-      .status(429)
-      .json({
-        error: { code: 'RATE_LIMITED', message: 'Too many enquiries, please try again later' },
-      }),
+    res.status(429).json({
+      error: { code: 'RATE_LIMITED', message: 'Too many enquiries, please try again later' },
+    }),
 });
 
 const router = express.Router();

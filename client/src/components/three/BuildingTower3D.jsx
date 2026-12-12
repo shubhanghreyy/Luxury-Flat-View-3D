@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import SceneEnv from './SceneEnv';
+import { PALETTES, facadeTexture } from './facade';
 
 const TARGET_EXTENT = 20; // footprint is normalised to this size (keeps the real OSM shape)
 const STOREY = 3.4; // visual storey height in scene units
@@ -10,47 +11,13 @@ const SLAB = 0.3; // floor band, flush with the columns (no overhanging "shelves
 const INSET = 0.35; // glass curtain wall sits this far behind the slab edge
 const GROUND_EXTRA = 1.2; // taller lobby storey
 
-/** Curtain-wall texture: glass panes with mullions + a spandrel band (generated once, no download). */
-let windowTex;
-function windowTexture() {
-  if (windowTex) return windowTex;
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 128, 128);
-  grad.addColorStop(0, '#9fc3e6');
-  grad.addColorStop(0.55, '#4f77a3');
-  grad.addColorStop(1, '#2c4d74');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = 'rgba(255,255,255,0.18)'; // reflection streak
-  g.beginPath();
-  g.moveTo(18, 0);
-  g.lineTo(46, 0);
-  g.lineTo(10, 108);
-  g.lineTo(0, 108);
-  g.lineTo(0, 54);
-  g.fill();
-  g.fillStyle = '#d6d2ca'; // spandrel (bottom) + mullions
-  g.fillRect(0, 108, 128, 20);
-  g.fillRect(0, 0, 6, 128);
-  g.fillRect(122, 0, 6, 128);
-  g.fillRect(62, 0, 4, 108);
-  windowTex = new THREE.CanvasTexture(c);
-  windowTex.wrapS = windowTex.wrapT = THREE.RepeatWrapping;
-  windowTex.colorSpace = THREE.SRGBColorSpace;
-  windowTex.anisotropy = 4;
-  return windowTex;
-}
-
 function scaledShape(shape, k) {
   const pts = shape.getPoints().map((p) => new THREE.Vector2(p.x * k, p.y * k));
   return new THREE.Shape(pts);
 }
 
 /** Columns at the footprint's real corners (turns > 25°), full building height. */
-function Columns({ shape, height }) {
+function Columns({ shape, height, color = '#e4ddd0' }) {
   const corners = useMemo(() => {
     const pts = shape.getPoints();
     if (pts.length > 1 && pts[0].distanceTo(pts[pts.length - 1]) < 1e-3) pts.pop();
@@ -65,7 +32,7 @@ function Columns({ shape, height }) {
   return corners.map((p, i) => (
     <mesh key={i} position={[p.x, height / 2, -p.y]} castShadow receiveShadow>
       <boxGeometry args={[0.7, height, 0.7]} />
-      <meshStandardMaterial color="#e4ddd0" roughness={0.8} />
+      <meshStandardMaterial color={color} roughness={0.8} />
     </mesh>
   ));
 }
@@ -101,7 +68,7 @@ export function footprintShape(footprint) {
 const storeyY = (index) => (index === 0 ? 0 : index * STOREY + GROUND_EXTRA);
 const storeyH = (index) => (index === 0 ? STOREY + GROUND_EXTRA : STOREY);
 
-function Floor({ floor, index, shape, selected, hovered, onHover, onSelect, concrete }) {
+function Floor({ floor, index, shape, selected, hovered, onHover, onSelect, concrete, palette }) {
   const h = storeyH(index);
   const inset = useMemo(() => {
     const r = Math.max(...shape.getPoints().map((p) => Math.hypot(p.x, p.y))) || 1;
@@ -116,14 +83,15 @@ function Floor({ floor, index, shape, selected, hovered, onHover, onSelect, conc
     [shape]
   );
   const tex = useMemo(() => {
-    const t = windowTexture().clone();
+    const t = facadeTexture(palette).clone();
     t.needsUpdate = true;
-    t.repeat.set(1 / 3.2, 1 / (h - SLAB)); // one bay ≈ 3.2 m wide, one pane per storey
+    t.repeat.set(1 / 6.4, 1 / (h - SLAB)); // one painted bay (window + balcony) ≈ 6.4 m wide per storey
+    if (index === 0) t.offset.set(0.5, 0);
     return t;
-  }, [h]);
+  }, [h, palette, index]);
   const y = storeyY(index);
   const active = selected || hovered;
-  const glassColor = active ? '#f3d18a' : index === 0 ? '#c9d8e6' : '#ffffff';
+  const wallTint = active ? '#f6d48c' : '#ffffff';
 
   return (
     <group
@@ -145,19 +113,17 @@ function Floor({ floor, index, shape, selected, hovered, onHover, onSelect, conc
       <mesh geometry={slabGeo} rotation-x={-Math.PI / 2} castShadow receiveShadow>
         <meshStandardMaterial
           map={concrete}
-          color={active ? '#f3d699' : '#ece6dc'}
+          color={active ? '#f3d699' : palette.trim}
           roughness={0.85}
         />
       </mesh>
       <mesh geometry={glassGeo} rotation-x={-Math.PI / 2} position-y={SLAB} castShadow>
         <meshStandardMaterial
           map={tex}
-          color={glassColor}
+          color={wallTint}
           emissive={active ? '#d9a441' : '#000000'}
-          emissiveIntensity={active ? 0.35 : 0}
-          metalness={0.35}
-          roughness={0.18}
-          envMapIntensity={1.2}
+          emissiveIntensity={active ? 0.3 : 0}
+          roughness={0.82}
         />
       </mesh>
       {hovered && (
@@ -179,7 +145,7 @@ function Floor({ floor, index, shape, selected, hovered, onHover, onSelect, conc
 }
 
 /** Roof slab + parapet + lift/stair core box: gives the tower a crown instead of a flat lid. */
-function Roof({ shape, y }) {
+function Roof({ shape, y, palette = PALETTES[0] }) {
   const geo = useMemo(
     () => new THREE.ExtrudeGeometry(shape, { depth: SLAB, bevelEnabled: false }),
     [shape]
@@ -202,11 +168,11 @@ function Roof({ shape, y }) {
         <meshStandardMaterial color="#d9d3c7" roughness={0.9} />
       </mesh>
       <mesh geometry={parapet} rotation-x={-Math.PI / 2} position-y={SLAB} castShadow>
-        <meshStandardMaterial color="#ece6dc" roughness={0.85} />
+        <meshStandardMaterial color={palette.trim} roughness={0.85} />
       </mesh>
       <mesh position={[0, SLAB + 1.6, 0]} castShadow>
         <boxGeometry args={[5, 3.2, 3.6]} />
-        <meshStandardMaterial color="#cfc6b6" roughness={0.85} />
+        <meshStandardMaterial color={palette.wall} roughness={0.85} />
       </mesh>
     </group>
   );
@@ -226,7 +192,40 @@ function ConcreteFloors(props) {
   return <Floors {...props} concrete={concrete} />;
 }
 
-function Floors({ floors, shape, selectedFloorId, onSelectFloor, concrete }) {
+/** Painted tower body (slabs + facade + columns + roof), usable in other scenes (society panorama). */
+export function TowerBody({
+  floors,
+  shape,
+  palette = PALETTES[0],
+  onSelectFloor = () => {},
+  selectedFloorId,
+}) {
+  return (
+    <Suspense
+      fallback={
+        <Floors floors={floors} shape={shape} palette={palette} onSelectFloor={onSelectFloor} />
+      }
+    >
+      <ConcreteFloors
+        floors={floors}
+        shape={shape}
+        palette={palette}
+        onSelectFloor={onSelectFloor}
+        selectedFloorId={selectedFloorId}
+      />
+    </Suspense>
+  );
+}
+export { storeyY };
+
+function Floors({
+  floors,
+  shape,
+  selectedFloorId,
+  onSelectFloor,
+  concrete,
+  palette = PALETTES[0],
+}) {
   const [hoverId, setHoverId] = useState(null);
   return (
     <>
@@ -241,10 +240,11 @@ function Floors({ floors, shape, selectedFloorId, onSelectFloor, concrete }) {
           onHover={setHoverId}
           onSelect={onSelectFloor}
           concrete={concrete}
+          palette={palette}
         />
       ))}
-      <Columns shape={shape} height={storeyY(floors.length)} />
-      <Roof shape={shape} y={storeyY(floors.length)} />
+      <Columns shape={shape} height={storeyY(floors.length)} color={palette.accent} />
+      <Roof shape={shape} y={storeyY(floors.length)} palette={palette} />
     </>
   );
 }
@@ -278,8 +278,10 @@ export default function BuildingTower3D({
   onSelectFloor = () => {},
   autoRotate = false,
   interactive = true,
+  paletteIndex = 0,
   className = 'h-[520px]',
 }) {
+  const palette = PALETTES[Math.abs(paletteIndex) % PALETTES.length];
   const shape = useMemo(() => footprintShape(footprint), [footprint]);
   const sorted = useMemo(() => [...floors].sort((a, b) => a.level - b.level), [floors]);
   const height = storeyY(sorted.length);
@@ -296,7 +298,7 @@ export default function BuildingTower3D({
         dpr={[1, 1.75]}
         camera={{ position: [30, height * 0.8 + 8, 34], fov: 40, near: 0.5, far: 600 }}
       >
-        <SceneEnv radius={32} />
+        <SceneEnv radius={32} site={[26, 26]} />
         <Suspense
           fallback={
             <Floors
@@ -304,6 +306,7 @@ export default function BuildingTower3D({
               shape={shape}
               selectedFloorId={selectedFloorId}
               onSelectFloor={onSelectFloor}
+              palette={palette}
             />
           }
         >
@@ -312,6 +315,7 @@ export default function BuildingTower3D({
             shape={shape}
             selectedFloorId={selectedFloorId}
             onSelectFloor={interactive ? onSelectFloor : () => {}}
+            palette={palette}
           />
         </Suspense>
         <OrbitControls

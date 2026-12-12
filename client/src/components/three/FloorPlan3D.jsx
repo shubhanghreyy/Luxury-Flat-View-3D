@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import * as THREE from 'three';
 import SceneEnv from './SceneEnv';
 import { STATUS_COLORS } from '../../utils/format';
+import { FINISH, cubicasaKind, furnishRoom, inscribedRect } from '../../utils/furnish';
+import { FinishFloors, FlatOverlay, FurnitureSet, useFurnitureLibrary } from './interior';
 
 const S = 0.05; // svg units → scene units
 const WALL_H = 55; // svg units (scaled by S)
@@ -41,6 +43,51 @@ export function buildPlanMeshes(svgText) {
   return { items, width: viewBox[2], height: viewBox[3] };
 }
 
+/** SVG shape → polygon in scene metres (x right, z down the plan), matching the group transform below. */
+const toMetres = (shape, plan) =>
+  shape.getPoints(4).map((p) => [p.x * S - (plan.width * S) / 2, p.y * S - (plan.height * S) / 2]);
+
+/**
+ * Rooms → floor finishes + furniture (same rules and Blender library as JK Residency), flats → outlines.
+ * CubiCasa rooms carry their type in the class ("Space Bedroom"), so each one is furnished from its
+ * largest inscribed rectangle.
+ */
+function usePlanInterior(plan) {
+  return useMemo(() => {
+    if (!plan) return { finishes: [], items: [], flats: [] };
+    const finishes = [];
+    const items = [];
+    const flats = new Map();
+    for (const it of plan.items) {
+      if (it.kind === 'base' && it.flatId) {
+        const pts = toMetres(it.shapes[0], plan);
+        if (!flats.has(it.flatId)) flats.set(it.flatId, { id: it.flatId, pts });
+      }
+      if (it.kind !== 'room') continue;
+      const kind = cubicasaKind(it.cls);
+      for (const shape of it.shapes) {
+        const poly = toMetres(shape, plan);
+        if (poly.length < 3) continue;
+        finishes.push({ poly, material: FINISH[kind] || 'finish_marble' });
+        const rect = inscribedRect(poly, 0.1);
+        items.push(...furnishRoom({ kind, rect, sides: {} }));
+      }
+    }
+    return { finishes, items, flats: [...flats.values()] };
+  }, [plan]);
+}
+
+function Furnished({ interior }) {
+  const library = useFurnitureLibrary();
+  return (
+    // rooms sit above the floor plate (0.025 m) and corridor bands (0.075 m)
+    <group position-y={0.08}>
+      <FinishFloors finishes={interior.finishes} library={library} y={0.005} />
+      <FurnitureSet items={interior.items} library={library} />
+    </group>
+  );
+}
+
 function PlanMesh({ item, color, hovered, selected, onHover, onClick }) {
   const depth = {
     wall: WALL_H,
@@ -58,7 +105,7 @@ function PlanMesh({ item, color, hovered, selected, onHover, onClick }) {
   );
   const matColor =
     item.kind === 'wall'
-      ? '#e9e4da'
+      ? '#f1ece3'
       : item.kind === 'room' || item.kind === 'base'
         ? color
         : item.kind === 'lift'
@@ -95,12 +142,13 @@ export default function FloorPlan3D({
   flats = [],
   selectedSvgId,
   onSelectFlat,
-  className = 'h-[560px]',
+  className = 'h-[600px]',
 }) {
   const [plan, setPlan] = useState(null);
   const [error, setError] = useState(null);
   const [hover, setHover] = useState(null);
   const bySvgId = useMemo(() => new Map(flats.map((f) => [f.svg_element_id, f])), [flats]);
+  const interior = usePlanInterior(plan);
 
   useEffect(() => {
     try {
@@ -112,65 +160,75 @@ export default function FloorPlan3D({
   }, [svgText]);
 
   useEffect(() => () => (document.body.style.cursor = ''), []);
-  useEffect(() => {
-    document.body.style.cursor = hover ? 'pointer' : '';
-  }, [hover]);
 
   if (error)
     return <div className="card p-6 text-sm text-red-300">Could not build 3D plan: {error}</div>;
   if (!plan) return null;
-  const hoveredFlat = hover && bySvgId.get(hover);
   const w = plan.width * S;
+
+  const meshes = (kinds) => (
+    <group
+      rotation-x={Math.PI / 2}
+      scale={[S, S, -S]}
+      position={[(-plan.width * S) / 2, 0, (-plan.height * S) / 2]}
+    >
+      {plan.items
+        .filter((item) => kinds.includes(item.kind))
+        .map((item, i) => {
+          const flat = item.flatId ? bySvgId.get(item.flatId) : null;
+          const color = flat ? STATUS_COLORS[flat.status] : item.flatId ? '#ef4444' : '#8fa3bf';
+          return (
+            <PlanMesh
+              key={i}
+              item={item}
+              color={color}
+              hovered={hover === item.flatId}
+              selected={selectedSvgId === item.flatId}
+              onHover={setHover}
+              onClick={(id) => {
+                const f = bySvgId.get(id);
+                if (f) onSelectFlat?.(f);
+              }}
+            />
+          );
+        })}
+    </group>
+  );
 
   return (
     <div
       className={`relative w-full overflow-hidden rounded-2xl ${className}`}
       data-testid="plan-3d"
     >
-      <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, w * 0.75, w * 0.62], fov: 42 }}>
+      <Canvas
+        shadows
+        dpr={[1, 1.75]}
+        camera={{ position: [w * 0.12, w * 0.62, w * 0.55], fov: 42 }}
+      >
         <SceneEnv radius={w * 0.6} trees={false} ground={false} />
         {/* rotate SVG (x right, y down) into the ground plane; extrusions point up */}
-        <group
-          rotation-x={Math.PI / 2}
-          scale={[S, S, -S]}
-          position={[(-plan.width * S) / 2, 0, (-plan.height * S) / 2]}
-        >
-          {plan.items.map((item, i) => {
-            const flat = item.flatId ? bySvgId.get(item.flatId) : null;
-            const color = flat ? STATUS_COLORS[flat.status] : item.flatId ? '#ef4444' : '#8fa3bf';
-            return (
-              <PlanMesh
-                key={i}
-                item={item}
-                color={color}
-                hovered={hover === item.flatId}
-                selected={selectedSvgId === item.flatId}
-                onHover={setHover}
-                onClick={(id) => {
-                  const f = bySvgId.get(id);
-                  if (f) onSelectFlat?.(f);
-                }}
-              />
-            );
-          })}
-        </group>
-        {hoveredFlat && (
-          <Html position={[0, 6, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-            <div className="whitespace-nowrap rounded-lg border border-gold/60 bg-navy-900/95 px-3 py-1.5 text-sm font-semibold text-white shadow-xl">
-              {hoveredFlat.flat_number} · {hoveredFlat.bhk} BHK · {hoveredFlat.status}
-            </div>
-          </Html>
-        )}
+        {meshes(['wall', 'corridor', 'stair', 'lift', 'plate'])}
+        <Suspense fallback={meshes(['room'])}>
+          <Furnished interior={interior} />
+        </Suspense>
+        <FlatOverlay
+          polygons={interior.flats}
+          flats={flats}
+          wallTop={WALL_H * S + 0.1}
+          selectedSvgId={selectedSvgId}
+          onSelectFlat={onSelectFlat}
+        />
         <OrbitControls
           makeDefault
           enablePan
-          minDistance={15}
+          minDistance={4}
           maxDistance={w * 1.6}
-          maxPolarAngle={Math.PI / 2.15}
+          maxPolarAngle={Math.PI / 2.1}
         />
       </Canvas>
-      <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-0.5 text-[10px] text-slate-300">
-        Drag to orbit · scroll to zoom · click a flat
+      <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/55 px-2 py-0.5 text-[10px] text-slate-200">
+        Furnished from the CubiCasa5K room types · furniture &amp; finishes built in Blender · drag
+        to orbit · scroll to zoom · click a flat
       </p>
     </div>
   );

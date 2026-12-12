@@ -96,7 +96,7 @@ exports.getSociety = async (req, res) => {
        COUNT(f.id) AS flat_count,
        SUM(f.status='Available') AS available_count,
        MIN(CASE WHEN f.status='Available' AND f.unit_type <> 'Shop' THEN f.price_inr END) AS from_price,
-       (b.model_path IS NOT NULL) AS has_model
+       (b.model_path IS NOT NULL) AS has_model, b.model_path, b.model_meta, b.footprint_geojson
      FROM buildings b LEFT JOIN floors fl ON fl.building_id=b.id LEFT JOIN flats f ON f.floor_id=fl.id
      WHERE b.society_id = ? GROUP BY b.id ORDER BY b.name`,
     [s.id]
@@ -104,7 +104,12 @@ exports.getSociety = async (req, res) => {
   res.json({
     data: {
       ...shapeSociety(s),
-      buildings: buildings.map((b) => ({ ...b, available_count: Number(b.available_count || 0) })),
+      buildings: buildings.map((b) => ({
+        ...b,
+        available_count: Number(b.available_count || 0),
+        model_meta: parseJson(b.model_meta, null),
+        footprint_geojson: parseJson(b.footprint_geojson, null),
+      })),
     },
   });
 };
@@ -222,12 +227,10 @@ exports.createEnquiry = async (req, res) => {
     `INSERT INTO enquiries (flat_id, name, phone, email, preferred_visit_date, message) VALUES (?,?,?,?,?,?)`,
     [flat_id || null, name, phone, email, preferred_visit_date || null, message || null]
   );
-  res
-    .status(201)
-    .json({
-      data: {
-        id: result.insertId,
-        message: 'Enquiry received. Our team will contact you shortly.',
-      },
-    });
+  res.status(201).json({
+    data: {
+      id: result.insertId,
+      message: 'Enquiry received. Our team will contact you shortly.',
+    },
+  });
 };

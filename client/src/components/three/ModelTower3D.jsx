@@ -1,14 +1,16 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import SceneEnv from './SceneEnv';
+import { CameraRig, FlatOverlay, polygonCentroid } from './interior';
 import { assetUrl } from '../../api/client';
-import { STATUS_COLORS, formatPrice } from '../../utils/format';
 
-const LIFT = 7.5; // m: storeys above the opened one lift by this much
-const DRAWER = 5; // m: opened storey slides out of the building line (toward +z / south)
+const LIFT = 9; // m: storeys above the opened one lift by this much
+const DRAWER = 11; // m: the opened storey slides out of the building (toward +z / south)
 const POP = 0.6; // m: and rises a little
+const WALL_TOP = 2.8; // m: wall height above the finished floor (Blender build)
+const GLASS = /glass/;
 
 /** Parse g.flat polygons from a floor SVG (plan frame units). */
 export function flatPolygonsFromSvg(svgText) {
@@ -30,107 +32,37 @@ export function flatPolygonsFromSvg(svgText) {
     .filter(Boolean);
 }
 
-function easeTo(obj, key, target, dt, speed = 5) {
-  obj[key] += (target - obj[key]) * Math.min(1, dt * speed);
-  return Math.abs(target - obj[key]) > 0.001;
+/** svg id → furniture/view key of the brochure layout (flat-301 → "01", flat-G01 → "S1"). */
+export function flatKey(svgId) {
+  if (!svgId) return null;
+  return /^flat-G0/.test(svgId) ? `S${svgId.slice(-1)}` : svgId.slice(-2);
 }
 
-/** Translucent volume per flat on the opened storey; colour = DB status. */
-function FlatVolumes({
-  polygons,
-  flats,
-  frame,
-  slabTop,
-  wallH,
-  selectedSvgId,
-  onSelectFlat,
-  onUnmapped,
-}) {
-  const [hover, setHover] = useState(null);
-  const bySvgId = useMemo(() => new Map(flats.map((f) => [f.svg_element_id, f])), [flats]);
-  const s = frame.metersPerUnit;
-  const items = useMemo(
-    () =>
-      polygons.map((p) => {
-        const shape = new THREE.Shape();
-        p.pts.forEach(([u, v], i) => {
-          const x = (u - frame.width / 2) * s;
-          const z = (v - frame.height / 2) * s;
-          if (i === 0) shape.moveTo(x, -z);
-          else shape.lineTo(x, -z);
-        });
-        const geo = new THREE.ExtrudeGeometry(shape, { depth: wallH, bevelEnabled: false });
-        const box = new THREE.Box3().setFromBufferAttribute(geo.attributes.position);
-        const c = box.getCenter(new THREE.Vector3());
-        return { id: p.id, geo, labelPos: [c.x, slabTop + wallH + 0.6, -c.y] };
-      }),
-    [polygons, frame, s, wallH, slabTop]
-  );
-  useEffect(() => () => items.forEach((i) => i.geo.dispose()), [items]);
-  useEffect(() => {
-    document.body.style.cursor = hover ? 'pointer' : '';
-    return () => (document.body.style.cursor = '');
-  }, [hover]);
-  const hovered = hover && bySvgId.get(hover);
-  return (
-    <group>
-      {items.map((it) => {
-        const flat = bySvgId.get(it.id);
-        const color = flat ? STATUS_COLORS[flat.status] : '#ef4444';
-        const active = hover === it.id || selectedSvgId === it.id;
-        return (
-          <mesh
-            key={it.id}
-            geometry={it.geo}
-            rotation-x={-Math.PI / 2}
-            position-y={slabTop + 0.02}
-            renderOrder={2}
-            onPointerOver={(e) => (e.stopPropagation(), setHover(it.id))}
-            onPointerOut={() => setHover((h) => (h === it.id ? null : h))}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (flat) onSelectFlat?.(flat);
-              else onUnmapped?.(it.id);
-            }}
-          >
-            <meshStandardMaterial
-              color={selectedSvgId === it.id ? '#d9a441' : color}
-              transparent
-              opacity={active ? 0.5 : 0.24}
-              depthWrite={false}
-              emissive={active ? '#d9a441' : '#000000'}
-              emissiveIntensity={active ? 0.25 : 0}
-            />
-          </mesh>
-        );
-      })}
-      {hovered && (
-        <Html
-          position={items.find((i) => i.id === hover)?.labelPos}
-          center
-          zIndexRange={[30, 0]}
-          style={{ pointerEvents: 'none' }}
-        >
-          <div className="whitespace-nowrap rounded-lg border border-gold/60 bg-navy-900/95 px-3 py-1.5 text-sm font-semibold text-white shadow-xl">
-            {hovered.flat_number} · {hovered.bhk > 0 ? `${hovered.bhk} BHK` : 'Shop'} ·{' '}
-            {hovered.status}
-            <span className="ml-2 font-normal text-gold">{formatPrice(hovered.price_inr)}</span>
-          </div>
-        </Html>
-      )}
-      {hover && !hovered && (
-        <Html
-          position={items.find((i) => i.id === hover)?.labelPos}
-          center
-          style={{ pointerEvents: 'none' }}
-        >
-          <div className="whitespace-nowrap rounded-lg border border-red-400/60 bg-navy-900/95 px-3 py-1.5 text-sm text-red-200">
-            Not linked to a flat yet
-          </div>
-        </Html>
-      )}
-    </group>
-  );
+function easeTo(obj, key, target, dt, speed = 4) {
+  obj[key] += (target - obj[key]) * Math.min(1, dt * speed);
+}
+
+/** The furnished interior (Blender GLB) of one floor type, cloned for this canvas. */
+function Interior({ url }) {
+  const { scene } = useGLTF(url);
+  const root = useMemo(() => {
+    const r = scene.clone(true);
+    r.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (GLASS.test(m.name)) {
+          m.transparent = true;
+          m.depthWrite = false;
+        }
+        if (m.map) m.map.anisotropy = 8;
+      });
+    });
+    return r;
+  }, [scene]);
+  return <primitive object={root} />;
 }
 
 function Building({
@@ -141,12 +73,12 @@ function Building({
   hoverLevel,
   setHoverLevel,
   onSelectFloor,
-  isolate,
+  mode,
   overlay,
 }) {
   const { scene } = useGLTF(url);
   const H = meta.storeyHeight || 3;
-  // per-instance clone with per-storey material copies (so hover tint affects one storey only)
+  // per-instance clone with per-storey material copies (so hover tint / fading affects one storey only)
   const { root, storeys } = useMemo(() => {
     const root = scene.clone(true);
     const storeys = [];
@@ -159,23 +91,21 @@ function Building({
       if (o.isMesh) {
         o.material = o.material.clone();
         const name = o.material.name || '';
-        if (/^(plan|soffit)_/.test(name)) {
+        if (o.material.map) o.material.map.anisotropy = 8;
+        if (/^plan_/.test(name)) {
           o.material.alphaTest = 0.5;
           o.material.transparent = false;
-          o.material.side = THREE.DoubleSide;
           o.receiveShadow = true;
-        } else if (name === 'glass') {
+        } else if (GLASS.test(name)) {
           o.material.transparent = true;
-          o.material.opacity = 0.38;
           o.material.depthWrite = false;
-          o.material.envMapIntensity = 1.6;
-          o.material.metalness = 0.4;
-          o.material.roughness = 0.08;
+          o.material.envMapIntensity = 1.5;
+          o.userData.glass = true;
         } else {
           o.castShadow = true;
           o.receiveShadow = true;
         }
-        o.userData.baseEmissive = o.material.emissive?.clone();
+        o.userData.baseOpacity = o.material.opacity;
       }
     });
     storeys.sort((a, b) => a.n - b.n);
@@ -183,6 +113,8 @@ function Building({
   }, [scene, meta]);
 
   const selLevel = selectedFloor?.level ?? null;
+  const isolate = mode === 'isolate' || mode === 'inside';
+  const inside = mode === 'inside';
   const floorByLevel = useMemo(() => new Map(floors.map((f) => [f.level, f])), [floors]);
 
   // animate explode / drawer / isolation every frame
@@ -190,32 +122,29 @@ function Building({
     for (const s of storeys) {
       const opened = selLevel != null && s.n === selLevel;
       const above = selLevel != null && s.n > selLevel;
-      const targetY = s.baseY + (above ? LIFT : 0) + (opened ? POP : 0);
-      const targetZ = s.baseZ + (opened && !isolate ? DRAWER : 0);
-      easeTo(s.node.position, 'y', targetY, dt);
-      easeTo(s.node.position, 'z', targetZ, dt);
-      s.node.visible = !isolate || s.n === selLevel;
+      const ceiling = inside && s.n === selLevel + 1;
+      const lift = above && !inside ? LIFT : 0;
+      easeTo(s.node.position, 'y', s.baseY + lift + (opened && !inside ? POP : 0), dt);
+      easeTo(s.node.position, 'z', s.baseZ + (opened && !isolate ? DRAWER : 0), dt);
+      s.node.visible = !isolate || opened || ceiling;
       const hovered = hoverLevel === s.level && !opened;
+      const fade = above && !inside ? 0.22 : 1;
       s.node.traverse((o) => {
         if (!o.isMesh) return;
-        if (o.material.name === 'glass') o.visible = !opened;
-        if (o.material.emissive) {
-          o.material.emissive.set(hovered ? '#d9a441' : '#000000');
-          o.material.emissiveIntensity = hovered ? 0.35 : 0;
+        const m = o.material;
+        if (m.emissive && !o.userData.glass) {
+          m.emissive.set(hovered ? '#d9a441' : '#000000');
+          m.emissiveIntensity = hovered ? 0.3 : 0;
         }
-        if (above && o.material.name !== 'glass') {
-          o.material.transparent = true;
-          o.material.opacity = THREE.MathUtils.lerp(
-            o.material.opacity ?? 1,
-            0.35,
-            Math.min(1, dt * 4)
-          );
-        } else if (!/^(glass)$/.test(o.material.name) && o.material.opacity < 1) {
-          o.material.opacity = THREE.MathUtils.lerp(o.material.opacity, 1, Math.min(1, dt * 4));
-          if (o.material.opacity > 0.99) {
-            o.material.opacity = 1;
-            o.material.transparent = false;
-          }
+        const target = o.userData.baseOpacity * fade;
+        if (Math.abs(m.opacity - target) > 0.005) {
+          m.transparent = true;
+          m.depthWrite = fade === 1 && !o.userData.glass;
+          m.opacity = THREE.MathUtils.lerp(m.opacity, target, Math.min(1, dt * 5));
+        } else if (fade === 1 && !o.userData.glass && m.transparent) {
+          m.opacity = 1;
+          m.transparent = false;
+          m.depthWrite = true;
         }
       });
     }
@@ -230,15 +159,18 @@ function Building({
   const opened = storeys.find((s) => s.n === selLevel);
   const hoverFloor = hoverLevel != null ? floorByLevel.get(hoverLevel) : null;
   const hoverStorey = storeys.find((s) => s.level === hoverLevel);
+  const plan = selLevel != null ? meta.levelPlans?.[selLevel] : null;
+  const interiorUrl = plan && meta.interiors?.[plan] ? assetUrl(meta.interiors[plan]) : null;
 
   return (
     <group>
       <primitive
         object={root}
         onPointerMove={(e) => {
-          e.stopPropagation();
           const lvl = levelOf(e.object);
-          if (lvl != null && lvl !== selLevel) {
+          if (lvl === selLevel || inside) return; // let the flat overlay handle the opened storey
+          e.stopPropagation();
+          if (lvl != null) {
             setHoverLevel(lvl);
             document.body.style.cursor = 'pointer';
           } else setHoverLevel(null);
@@ -249,16 +181,21 @@ function Building({
         }}
         onClick={(e) => {
           const lvl = levelOf(e.object);
-          if (lvl == null || lvl === selLevel) return;
+          if (lvl == null || lvl === selLevel || inside) return;
           e.stopPropagation();
           const f = floorByLevel.get(lvl);
           if (f) onSelectFloor(f);
         }}
       />
-      {opened && overlay && (
-        <group position={[0, 0, 0]}>
-          <OpenedStoreyOverlay storey={opened} H={H} {...overlay} />
-        </group>
+      {opened && (
+        <FollowStorey storey={opened}>
+          {interiorUrl && (
+            <Suspense fallback={null}>
+              <Interior url={interiorUrl} />
+            </Suspense>
+          )}
+          {overlay && !inside && <FlatOverlay {...overlay} wallTop={WALL_TOP} />}
+        </FollowStorey>
       )}
       {hoverFloor && hoverStorey && (
         <Html
@@ -281,43 +218,32 @@ function Building({
   );
 }
 
-/** Follows the opened storey (it animates), and renders the flat volumes on it. */
-function OpenedStoreyOverlay({ storey, H, ...props }) {
-  const ref = useRef();
-  useFrame(() => {
-    if (ref.current) {
-      ref.current.position.y = storey.node.position.y;
-      ref.current.position.z = storey.node.position.z;
-    }
-  });
-  return (
-    <group ref={ref}>
-      <FlatVolumes slabTop={0.2} wallH={H - 0.45} {...props} />
-    </group>
-  );
-}
-
-/** Smoothly moves the camera when the opened storey changes; free orbit otherwise. */
-function CameraRig({ goal }) {
-  const camera = useThree((s) => s.camera);
-  const controls = useThree((s) => s.controls);
-  const anim = useRef(0);
-  const key = goal.join(',');
-  useEffect(() => {
-    anim.current = 1.4;
-  }, [key]);
+/** Wide lens when standing inside a flat, normal lens otherwise (eased). */
+function Lens({ fov }) {
+  const camera = useThree((st) => st.camera);
   useFrame((_, dt) => {
-    if (!controls || anim.current <= 0) return;
-    anim.current -= dt;
-    const [px, py, pz, tx, ty, tz] = goal;
-    const k = Math.min(1, dt * 3.2);
-    camera.position.lerp(new THREE.Vector3(px, py, pz), k);
-    controls.target.lerp(new THREE.Vector3(tx, ty, tz), k);
-    controls.update();
+    if (Math.abs(camera.fov - fov) < 0.05) return;
+    camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
+    camera.updateProjectionMatrix();
   });
   return null;
 }
 
+/** A group that tracks the (animating) storey node, for things placed on the opened floor. */
+function FollowStorey({ storey, children }) {
+  const ref = useRef();
+  useFrame(() => {
+    if (ref.current) ref.current.position.copy(storey.node.position);
+  });
+  return <group ref={ref}>{children}</group>;
+}
+
+/**
+ * The JK Residency tower built in Blender. Click a storey: it slides out of the building like a drawer
+ * (storeys above lift away), showing its painted walls, floor finishes and furniture; flats are outlined
+ * in their availability colour and clickable. mode: 'tower' (drawer), 'isolate' (just that floor),
+ * 'inside' (eye level in the selected flat's living room, looking at its balcony/windows).
+ */
 export default function ModelTower3D({
   url,
   meta,
@@ -330,38 +256,75 @@ export default function ModelTower3D({
   onSelectFlat,
   onUnmapped,
   isolate = false,
+  inside = false,
   autoRotate = false,
+  shift = 0, // fraction of the tower length to shift the default framing (leaves room for an overlay)
   className = 'h-[560px]',
 }) {
   const [hoverLevel, setHoverLevel] = useState(null);
   const H = meta.storeyHeight || 3;
-  const L = meta.frame.width * meta.frame.metersPerUnit;
-  const W = meta.frame.height * meta.frame.metersPerUnit;
-  const polygons = useMemo(() => flatPolygonsFromSvg(planSvg), [planSvg]);
+  const s = meta.frame.metersPerUnit;
+  const L = meta.frame.width * s;
+  const W = meta.frame.height * s;
   const sel = selectedFloor && selectedFloor.level >= 0 ? selectedFloor : null;
-  const levelY = sel ? sel.level * H + POP : 0;
+  const plan = sel ? meta.levelPlans?.[sel.level] : null;
+  const key = flatKey(selectedSvgId);
+  const view = plan && key ? meta.views?.[plan]?.[key] : null;
+  const mode = sel ? (inside && view?.eye ? 'inside' : isolate ? 'isolate' : 'tower') : 'tower';
+  const levelY = sel ? sel.level * H + (mode === 'inside' ? 0 : POP) : 0;
+  const zOff = mode === 'tower' && sel ? DRAWER : 0;
 
-  const goal = sel
-    ? isolate
-      ? [0, levelY + L * 0.95, W * 1.2, 0, levelY, 0]
-      : [L * 0.55, levelY + 30, W + DRAWER + 46, 0, levelY + 1, DRAWER * 0.6]
-    : [L * 0.9, 34, L * 1.15, 0, 9, 0];
+  // flat outlines in metres (plan frame units → storey-local x/z)
+  const polygons = useMemo(
+    () =>
+      flatPolygonsFromSvg(planSvg).map((p) => ({
+        id: p.id,
+        pts: p.pts.map(([u, v]) => [
+          (u - meta.frame.width / 2) * s,
+          (v - meta.frame.height / 2) * s,
+        ]),
+      })),
+    [planSvg, meta, s]
+  );
+  const selPoly = polygons.find((p) => p.id === selectedSvgId);
+
+  let goal;
+  if (!sel) goal = [L * (0.78 - shift), 30, L * 1.0, -L * shift, 9, 0];
+  else if (mode === 'inside') {
+    // orbit target just ahead of the eye: dragging looks around the room
+    const [ex, ez] = view.eye;
+    const len = Math.hypot(view.look[0] - ex, view.look[1] - ez) || 1;
+    const [dx, dz] = [(view.look[0] - ex) / len, (view.look[1] - ez) / len];
+    goal = [
+      ex - dx * 0.3,
+      levelY + 1.5,
+      ez - dz * 0.3,
+      ex + dx * 0.5,
+      levelY + 1.42,
+      ez + dz * 0.5,
+    ];
+  } else if (selPoly) {
+    const [cx, cz] = polygonCentroid(selPoly.pts);
+    goal = [cx + 4, levelY + 15, cz + zOff + 13, cx, levelY + 0.5, cz + zOff];
+  } else if (mode === 'isolate') goal = [0, levelY + L * 0.55, W * 1.45, 0, levelY, 0];
+  else goal = [L * 0.42, levelY + 27, zOff + W / 2 + 42, 0, levelY - 1, zOff * 0.55];
 
   return (
     <div
       className={`relative w-full overflow-hidden rounded-2xl ${className}`}
-      data-testid={isolate ? 'plan-3d' : 'tower-3d'}
+      data-testid={isolate || inside ? 'plan-3d' : 'tower-3d'}
     >
       <Canvas
         shadows
         dpr={[1, 1.75]}
-        camera={{ position: goal.slice(0, 3), fov: 40, near: 0.5, far: 800 }}
+        gl={{ toneMappingExposure: 0.9 }}
+        camera={{ position: goal.slice(0, 3), fov: 42, near: 0.1, far: 1200 }}
       >
-        <SceneEnv radius={L * 0.8} trees={!isolate} ground={!isolate} />
+        <SceneEnv radius={L * 0.75} site={[L + 6, W + 10]} trees={mode !== 'inside'} />
         <Suspense
           fallback={
             <Html center>
-              <span className="text-sm text-slate-300">Loading 3D model…</span>
+              <span className="text-sm text-slate-700">Loading 3D model…</span>
             </Html>
           }
         >
@@ -373,27 +336,48 @@ export default function ModelTower3D({
             hoverLevel={hoverLevel}
             setHoverLevel={setHoverLevel}
             onSelectFloor={onSelectFloor}
-            isolate={isolate}
-            overlay={
-              sel
-                ? { polygons, flats, frame: meta.frame, selectedSvgId, onSelectFlat, onUnmapped }
-                : null
-            }
+            mode={mode}
+            overlay={sel ? { polygons, flats, selectedSvgId, onSelectFlat, onUnmapped } : null}
           />
         </Suspense>
         <OrbitControls
           makeDefault
           enablePan
           autoRotate={autoRotate && !sel}
-          autoRotateSpeed={0.5}
-          minDistance={10}
-          maxDistance={L * 2.4}
-          maxPolarAngle={Math.PI / 2.08}
+          autoRotateSpeed={0.45}
+          minDistance={mode === 'inside' ? 0.2 : 4}
+          maxDistance={L * 2.6}
+          maxPolarAngle={Math.PI / 2.04}
         />
         <CameraRig goal={goal} />
+        <Lens fov={mode === 'inside' ? 72 : 42} />
+        {mode === 'inside' && (
+          // ceiling lights for the flat we are standing in (the sun is blocked by the storey above)
+          <>
+            <pointLight
+              position={[goal[0], levelY + 2.6, goal[2]]}
+              intensity={9}
+              distance={12}
+              decay={1.4}
+              color="#ffe6c4"
+            />
+            <pointLight
+              position={[
+                goal[3] * 0.5 + view.look[0] * 0.5,
+                levelY + 2.6,
+                goal[5] * 0.5 + view.look[1] * 0.5,
+              ]}
+              intensity={6}
+              distance={10}
+              decay={1.4}
+              color="#fff1dd"
+            />
+          </>
+        )}
       </Canvas>
-      <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/50 px-2 py-0.5 text-[10px] text-slate-300">
-        3D model built in Blender from the GenX brochure plans · drag to orbit · scroll to zoom
+      <p className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/55 px-2 py-0.5 text-[10px] text-slate-200">
+        Built in Blender from the GenX brochure plans · painted facade, floor finishes and furniture
+        · drag to orbit · scroll to zoom
       </p>
     </div>
   );

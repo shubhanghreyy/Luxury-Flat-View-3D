@@ -93,6 +93,21 @@ function buildJkAssets() {
   for (const f of fs.readdirSync(ASSETS)) {
     if (/\.(png|jpg|glb)$/.test(f)) fs.copyFileSync(path.join(ASSETS, f), path.join(OUT_DIR, f));
   }
+  // residence experience renders (server/seed/jk/blender_cinematic.py)
+  const cine = path.join(ASSETS, 'cinematic');
+  if (fs.existsSync(cine)) {
+    fs.mkdirSync(path.join(OUT_DIR, 'cinematic'), { recursive: true });
+    for (const f of fs.readdirSync(cine))
+      if (/\.(jpg|webp|json|mp4)$/.test(f)) fs.copyFileSync(path.join(cine, f), path.join(OUT_DIR, 'cinematic', f));
+  }
+  // Cycles renders of the furnished flats (server/seed/jk/blender_build.py --render)
+  const renders = path.join(ASSETS, 'renders');
+  if (fs.existsSync(renders)) {
+    fs.mkdirSync(path.join(OUT_DIR, 'renders'), { recursive: true });
+    for (const f of fs.readdirSync(renders))
+      if (f.endsWith('.jpg'))
+        fs.copyFileSync(path.join(renders, f), path.join(OUT_DIR, 'renders', f));
+  }
   const manifest = [];
   for (const L of LEVELS) {
     const file = `floor${L.level < 0 ? 'B' : L.level}.svg`;
@@ -103,6 +118,55 @@ function buildJkAssets() {
     `✔ JK Residency: ${manifest.length} floor SVGs + brochure assets + Blender model in server/uploads/jk-residency`
   );
   return manifest;
+}
+
+/** Layout tag (whose renders a unit uses) — same room schedule as a floor 1/3/5 unit, or its own. */
+function layoutTag(plan, key) {
+  const t = FLOOR_TYPES[plan]?.[key];
+  if (!t || t.unitType === 'Shop') return null;
+  if (plan === 'f6' && key === '01') return 'f6-01';
+  const same = Object.entries(FLOOR_TYPES.f135).find(([, u]) => u.rooms === t.rooms);
+  return same ? `f135-${same[0]}` : null;
+}
+
+function cinematicMeta() {
+  const m = readJson(path.join('cinematic', 'cinematic.json'));
+  if (!m?.hero) return null;
+  const layoutOf = {};
+  for (const plan of Object.keys(FLOOR_TYPES))
+    layoutOf[plan] = Object.fromEntries(Object.keys(FLOOR_TYPES[plan]).map((k) => [k, layoutTag(plan, k)]));
+  return { ...m, base: `${PUBLIC_DIR}/cinematic/`, layoutOf };
+}
+
+function readJson(name) {
+  const f = path.join(ASSETS, name);
+  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
+}
+
+/**
+ * Cycles renders of a furnished layout. Units on floors 2/4/6 with the same room schedule as a unit on
+ * floors 1/3/5 (same brochure layout, e.g. 2bhk-03) reuse its renders; the floor-6 duplex has its own.
+ */
+function layoutRenders(plan, key) {
+  const dir = path.join(ASSETS, 'renders');
+  const rooms = FLOOR_TYPES[plan][key].rooms;
+  const same = Object.entries(FLOOR_TYPES.f135).find(([, t]) => t.rooms === rooms);
+  const tag = same ? `f135-${same[0]}` : `${plan}-${key}`;
+  const out = [];
+  for (const [view, title] of [
+    ['living', 'Living room · Blender render'],
+    ['dollhouse', 'Furnished layout · Blender render'],
+  ]) {
+    const f = `${tag}-${view}.jpg`;
+    if (fs.existsSync(path.join(dir, f)))
+      out.push({
+        url: `${PUBLIC_DIR}/renders/${f}`,
+        credit: 'Rendered in Blender (Cycles) from the brochure plan',
+        license: 'Project render · furniture is illustrative',
+        title,
+      });
+  }
+  return out;
 }
 
 function indicativePrice(t, level) {
@@ -158,7 +222,27 @@ async function seedJk(db) {
   const levels = Object.fromEntries(
     LEVELS.filter((l) => l.level >= 0).map((l) => [l.level, `L${l.level}`])
   );
-  const meta = { frame: G.frame, storeyHeight: 3.0, levels, extraNodes: { L7: 6 }, centred: true };
+  const levelPlans = Object.fromEntries(
+    LEVELS.filter((l) => l.level >= 0).map((l) => [l.level, l.plan])
+  );
+  const plans = [...new Set(Object.values(levelPlans))];
+  const furniture = readJson('furniture.json');
+  const meta = {
+    frame: G.frame,
+    storeyHeight: 3.0,
+    levels,
+    extraNodes: { L7: 6 },
+    centred: true,
+    levelPlans,
+    // furnished interiors per floor type + an eye-level camera spot per flat layout ("Walk inside")
+    interiors: Object.fromEntries(
+      plans
+        .filter((p) => fs.existsSync(path.join(ASSETS, `jk-interior-${p}.glb`)))
+        .map((p) => [p, `${PUBLIC_DIR}/jk-interior-${p}.glb`])
+    ),
+    views: furniture?.views || {},
+    cinematic: cinematicMeta(),
+  };
   const body = G.floors.f135.bodyRect;
   const s = G.frame.metersPerUnit;
   const fp = [
@@ -202,6 +286,7 @@ async function seedJk(db) {
         t.unitType === 'Shop'
           ? [photo('render.jpg', 'Building elevation')]
           : [
+              ...layoutRenders(L.plan, key),
               photo('photo-living.jpg', 'Living room'),
               photo('photo-kitchen.jpg', 'Kitchen'),
               photo('photo-bath.jpg', 'Toilet'),
