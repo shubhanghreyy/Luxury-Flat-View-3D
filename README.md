@@ -2,6 +2,8 @@
 
 **An Interactive SVG-Based Floor Plan Platform with Three.js 3D**
 
+**Live demo (frontend showcase): https://luxury-flat-explorer.vercel.app**
+
 VTU Mini Project (BIS585) · Dept. of ISE, Sir M. Visvesvaraya Institute of Technology · 2026-27
 
 ![JK Residency at sunset: hover a floor, click it, walk in (Blender Cycles render)](screenshots/06-jk-floor-popout.png)
